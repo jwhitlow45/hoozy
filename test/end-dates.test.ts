@@ -101,6 +101,33 @@ test("someone can be added with a last day, and an old one goes with the account
   }
 });
 
+test("a last day that couldn't be saved for someone new is said, and they are still added", async () => {
+  const provider = new MemoryProvider("alex");
+  const own = await startApp({ provider });
+  try {
+    const session = own.signIn();
+    const directory = provider.directory.bind(provider);
+    const add = async (username: string, after: typeof directory) => {
+      const { version } = await directory();
+      const inner = provider.add.bind(provider);
+      provider.add = async (...args) => {
+        provider.directory = after;
+        provider.add = inner;
+        return inner(...args);
+      };
+      const { headers } = await postForm(own.port, "/add", session, { version, username, displayname: username, email: "", mode: "temporary", until: "2099-01-01" });
+      provider.directory = directory;
+      return (await request(own.port, { path: headers.location!, headers: cookieFor(session) })).body.replaceAll("\u00a0", " ");
+    };
+    const said = /but their last day couldn’t be saved\. Set it again from Edit/;
+    assert.match(await add("kim", async () => ({ ...(await directory()), people: [] })), said);
+    assert.match(await add("lou", async () => Promise.reject(new ProviderError("Example ID isn’t answering."))), said);
+    assert.equal((await directory()).people.length, 4);
+  } finally {
+    await own.close();
+  }
+});
+
 test("a form drawn before someone else set a last day doesn't take it away", async () => {
   const own = await startApp();
   try {
@@ -159,10 +186,11 @@ test("one that can't be disabled is tried again, and doesn't hold up the rest", 
     const disabled = async () => (await provider.directory()).people.filter((p) => p.disabled).map((p) => p.username);
     await own.tick();
     assert.deepEqual(await disabled(), ["kim"]);
-    assert.equal(own.endDates.of("id-gone"), undefined);
+    assert.equal(own.endDates.of("id-gone"), "2020-01-01", "someone left out of one list may only have slipped between two pages of it");
     assert.equal(own.endDates.of(provider.idOf("robin")), "2020-01-01");
     broken = false;
     await own.tick();
+    assert.equal(own.endDates.of("id-gone"), undefined);
     assert.deepEqual(await disabled(), ["robin", "kim"]);
     provider.directory = async () => {
       throw new ProviderError("Example ID isn’t answering.");

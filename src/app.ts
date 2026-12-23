@@ -42,16 +42,26 @@ export function createApp(deps: AppDeps): App {
     return result;
   }
 
+  /** Those with a last day who weren't there at the last look. */
+  let missing = new Set<string>();
+
   /** Disables everyone whose last day is over. One that fails is tried again the next time. */
   async function endAccounts(): Promise<void> {
     if (endDates.due(dayOf(now())).length === 0) return;
     await inTurn(async () => {
+      const missed = missing;
+      missing = new Set();
       for (const id of endDates.due(dayOf(now()))) {
         // Read again for each, as disabling the one before can change the version.
         const person = (await provider.directory()).people.find((p) => p.id === id);
         try {
           // An admin's account could be the only way in, so someone made one since stays.
           const keep = person && admins.includes(person);
+          // A provider that lists people a page at a time can leave someone out when another is deleted meanwhile. Gone twice is gone.
+          if (!person && !missed.has(id)) {
+            missing.add(id);
+            continue;
+          }
           if (person && !person.disabled) {
             if (!keep) await provider.setDisabled(person, true, person.version);
             await audit.record({ actor: ITSELF, action: keep ? "not-ended" : "ended", target: person.username, name: person.displayname });

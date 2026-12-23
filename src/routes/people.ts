@@ -9,6 +9,8 @@ import * as check from "../validate.ts";
 import { type Confirm, confirmPage, type FieldErrors, personPath } from "../views/page.ts";
 import * as views from "../views/people.ts";
 
+const LAST_DAY_UNSAVED = "but their last day couldn’t be saved. Set it again from Edit";
+
 function sameList(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
@@ -49,7 +51,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       await endDates.set(person.id, until);
     } catch (error) {
       log(`last day of ${person.username}: ${(error as Error).message}`);
-      return "but their last day couldn’t be saved. Set it again from Edit";
+      return LAST_DAY_UNSAVED;
     }
     await (until ? record(ctx, "last-day", person, day(until, now())) : record(ctx, "no-last-day", person));
     return undefined;
@@ -123,8 +125,12 @@ export function peopleRoutes(kit: Kit): Route[] {
     await recordAdmin(ctx, person, [], person.groups);
     await recordApps(ctx, person, [], person.groups);
     // Their ID is the provider's to give. Without a last day this still clears one kept from someone before with the same ID.
-    const added = (await provider.directory()).people.find((p) => p.username === person.username);
-    const unsaved = added && (await saveLastDay(ctx, added, until.value));
+    const { people } = await provider.directory().catch((error: Error) => {
+      log(`after adding ${person.username}: ${(error instanceof ProviderError && error.log) || error.message}`);
+      return { people: [] };
+    });
+    const added = people.find((p) => p.username === person.username);
+    const unsaved = added ? await saveLastDay(ctx, added, until.value) : until.value && LAST_DAY_UNSAVED;
     if (unsaved) outcome = { ...outcome, note: unsaved };
     const path = personPath(person.username);
     // The link is made from its own page, so a reload here can't make another.
