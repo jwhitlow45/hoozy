@@ -1,0 +1,30 @@
+# The apps the tests and the development server show.
+apps:
+  - name: Home Assistant
+    icon: house
+  - name: Nextcloud
+    icon: cloud
+  - name: Sonarr
+    icon: tv
+    checked: every-request
+  - name: Radarr
+    icon: film
+    checked: every-request
+  - name: Navidrome
+    icon: music
+    checked: every-request
+  - name: Audiobookshelf
+    icon: books
+    checked: every-request
+  - name: SearXNG
+    icon: search
+    checked: every-request
+  - name: Transmission
+    icon: download
+    checked: every-request
+  - name: Traccar
+    icon: car
+    checked: every-request
+  - name: Icecast
+    icon: radio
+    checked: every-request

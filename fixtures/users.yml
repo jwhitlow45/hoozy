@@ -1,0 +1,45 @@
+# Sample accounts. The password hashes are made up and match no password.
+users:
+  alex:
+    displayname: 'Alex'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$Zml4dHVyZXNhbHQwMDAwMQ$Zml4dHVyZS1oYXNoLWZvci1hbGV4LW5vdC1yZWFsLTAwMDA'
+    email: 'alex@example.com'
+    groups:
+      - 'household'
+      - 'admins'
+      - 'app-home-assistant'
+      - 'app-nextcloud'
+      - 'app-sonarr'
+      - 'app-radarr'
+      - 'app-navidrome'
+      - 'app-audiobookshelf'
+      - 'app-searxng'
+      - 'app-transmission'
+      - 'app-traccar'
+      - 'app-icecast'
+  robin:
+    displayname: 'Robin'  # keeps this comment
+    password: '$argon2id$v=19$m=65536,t=3,p=4$Zml4dHVyZXNhbHQwMDAwMg$Zml4dHVyZS1oYXNoLWZvci1yb2Jpbi1ub3QtcmVhbC0wMDA'
+    groups:
+      - 'household'
+      - 'app-home-assistant'
+      - 'app-nextcloud'
+      - 'app-sonarr'
+  maximilian.alexander-longname_x:
+    displayname: 'Maximilian Alexander Bartholomew Featherstonehaugh-Wolfenden'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$Zml4dHVyZXNhbHQwMDAwMw$Zml4dHVyZS1oYXNoLWZvci1sb25nLW5vdC1yZWFsLTAwMDA'
+    email: 'maximilian.alexander.bartholomew.featherstonehaugh@a-very-long-household-domain.example.com'
+    groups:
+      - 'household'
+      - 'media-library-editors'
+      - 'home-assistant-admins'
+      - 'photo-archive.readers'
+      - 'printer_queue_managers'
+      - 'guests'
+      - 'garage-door'
+      - 'app-audiobookshelf'
+      - 'app-jellyfin'
+  guest:
+    displayname: 'Visiting Guest'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$Zml4dHVyZXNhbHQwMDAwNA$Zml4dHVyZS1oYXNoLWZvci1ndWVzdC1ub3QtcmVhbC0wMDA'
+    disabled: true
