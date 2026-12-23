@@ -4,7 +4,7 @@
   // mistake and still typecheck.
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "lib": ["es2024", "dom"]
+    "lib": ["es2025", "dom"]
   },
   "include": ["screenshots.ts"],
   "exclude": []

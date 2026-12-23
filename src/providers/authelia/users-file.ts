@@ -464,11 +464,20 @@ export interface NewFilePerson {
  * setting, so it never writes one. What is in the file already may stay.
  */
 function refuseSharedEmail(people: ReadonlyMap<string, FilePerson>, username: string, email: string | undefined): void {
-  const wanted = email?.toLowerCase();
-  if (wanted === undefined || people.get(username)?.email?.toLowerCase() === wanted) return;
+  if (email === undefined || email === people.get(username)?.email) return;
   for (const other of people.values()) {
-    if (other.username !== username && [other.email, other.username].some((name) => name?.toLowerCase() === wanted)) throw new EmailTakenError();
+    if (other.username !== username && [other.email, other.username].some((name) => name !== undefined && sameEmail(name, email))) throw new EmailTakenError();
   }
+}
+
+/**
+ * Whether two emails are the same to Authelia, which compares them letter by
+ * letter whatever their case, with Go's rules: ς is σ, and İ is i. Those are
+ * the rules of a Unicode regular expression too, but for the İ.
+ */
+function sameEmail(a: string, b: string): boolean {
+  const [one, other] = [a, b].map((email) => email.replaceAll("İ", "i"));
+  return new RegExp(`^${RegExp.escape(one!)}$`, "iu").test(other!);
 }
 
 export function addPerson(person: NewFilePerson): Edit {

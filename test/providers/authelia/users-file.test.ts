@@ -376,13 +376,17 @@ test("an email that is someone else's, or their username, is refused, and one th
   writeFileSync(fixture.usersFile, text);
   const { version } = await file.read();
   const details = { displayname: "Someone", groups: [] };
-  for (const email of ["ALEX@example.com", "kim@Example.com"]) {
+  for (const email of ["ALEX@example.com", "kim@Example.com", "\u212aim@example.com", "k\u0130m@example.com"]) {
     await assert.rejects(file.change(version, addPerson({ ...details, username: "new", email, passwordHash: HASH })), EmailTakenError, email);
     await assert.rejects(file.change(version, updateDetails("robin", { ...details, email })), EmailTakenError, email);
   }
   assert.equal(readFileSync(fixture.usersFile, "utf8"), text);
-  const { people } = await file.change(version, updateDetails("alex", { ...details, email: "alex@example.com" }));
-  assert.equal(people[0]?.displayname, "Someone");
+  let snapshot = await file.change(version, updateDetails("alex", { ...details, email: "alex@example.com" }));
+  assert.equal(snapshot.people[0]?.displayname, "Someone");
+  // Go, and so Authelia, takes both for a sigma. A dot is only a dot.
+  snapshot = await file.change(snapshot.version, updateDetails("robin", { ...details, email: "\u03c3.a@example.com" }));
+  await assert.rejects(file.change(snapshot.version, updateDetails("guest", { ...details, email: "\u03c2.a@example.com" })), EmailTakenError);
+  await file.change(snapshot.version, updateDetails("guest", { ...details, email: "\u03c3xa@example.com" }));
 });
 
 test("a character Authelia's YAML reader refuses never gets into the file, not even from a backup", async () => {
