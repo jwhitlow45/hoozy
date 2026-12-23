@@ -789,7 +789,8 @@ legend {
 input[type="text"],
 input[type="email"],
 input[type="password"],
-input[type="search"] {
+input[type="search"],
+input[type="date"] {
   width: 100%;
   min-height: var(--tap);
   padding: var(--space-2) calc(var(--control-inset) - var(--border));

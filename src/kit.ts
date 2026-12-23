@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Admins } from "./admins.ts";
 import type { AppList } from "./apps.ts";
 import type { AuditLog } from "./audit.ts";
+import type { EndDates } from "./end-dates.ts";
 import { LockoutError, mustKeep } from "./guard.ts";
 import { HttpError, redirect } from "./http.ts";
 import type { Login } from "./oidc.ts";
@@ -18,6 +19,7 @@ export interface AppDeps {
   provider: Provider;
   apps: AppList;
   audit: AuditLog;
+  endDates: EndDates;
   login: Login;
   sessions: SessionStore;
   stylesheet: Buffer;
@@ -54,7 +56,7 @@ export type Kit = ReturnType<typeof createKit>;
 export function createKit(deps: AppDeps) {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((message: string) => console.error(message));
-  const { provider, apps, audit, admins } = deps;
+  const { provider, apps, audit, admins, endDates } = deps;
   const site: Site = { name: provider.name, features: provider.features, apps, admins };
 
   const pages = [{ href: "/", label: "People" }, ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps" }] : []), { href: "/log", label: "Changes" }];
@@ -149,5 +151,5 @@ export function createKit(deps: AppDeps) {
     return ctx.form.get(name) ?? "";
   }
 
-  return { provider, apps, audit, admins, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+  return { provider, apps, audit, admins, endDates, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
 }

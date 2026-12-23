@@ -1,3 +1,4 @@
+import { day } from "../format.ts";
 import { leavesAdmins, refuseLockout } from "../guard.ts";
 import { HttpError, sendHtml } from "../http.ts";
 import { CONFLICT, type Ctx, type Kit, type Route, router } from "../kit.ts";
@@ -8,13 +9,24 @@ import * as check from "../validate.ts";
 import { type Confirm, confirmPage, type FieldErrors, personPath } from "../views/page.ts";
 import * as views from "../views/people.ts";
 
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
+}
+
 /** The people list, one person's page, and every change to one. */
 export function peopleRoutes(kit: Kit): Route[] {
-  const { provider, apps: appList, admins, audit, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, field } = kit;
+  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, field } = kit;
   const { routes, get, post } = router();
 
   function accessFrom(ctx: Ctx): views.AccessFormValues {
     return { groups: ctx.form.getAll("group"), newGroups: field(ctx, "newgroups"), apps: ctx.form.getAll("app") };
+  }
+
+  /** A last day from a form. The form for an admin has no such field. */
+  function lastDay(raw: string, username: string, groups: string[]): check.Checked<string | undefined> {
+    const checked = check.lastDay(raw, now());
+    if (checked.ok && checked.value && admins.includes({ username, groups })) return { ok: false, error: "An admin can’t have a last day." };
+    return checked;
   }
 
   /** Every group there is, apart from the apps' own. */
@@ -27,15 +39,28 @@ export function peopleRoutes(kit: Kit): Route[] {
     const query = cleanQuery(ctx.query.get("q") ?? "");
     const found = search(query, people, appList);
     const [overview, recent] = await Promise.all([provider.overview(ctx.directory), audit.recent(6)]);
-    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people, query, found, overview, recent, me: ctx.me.username, now: now() }));
+    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people, query, found, endDates, overview, recent, me: ctx.me.username, now: now() }));
   });
+
+  /** Saves someone's last day after the rest of a change to them. Returns what to say if that failed. */
+  async function saveLastDay(ctx: Ctx, person: Pick<Person, "id" | "username" | "displayname">, until: string | undefined): Promise<string | undefined> {
+    if (endDates.of(person.id) === until) return undefined;
+    try {
+      await endDates.set(person.id, until);
+    } catch (error) {
+      log(`last day of ${person.username}: ${(error as Error).message}`);
+      return "but their last day couldn’t be saved. Set it again from Edit";
+    }
+    await (until ? record(ctx, "last-day", person, day(until, now())) : record(ctx, "no-last-day", person));
+    return undefined;
+  }
 
   // ------------------------------------------------------------- adding
   // The form lives outside /people/, so /people/<name> always means that
   // person, even one whose username is "new".
 
   get(/^\/add$/, async (ctx) => {
-    sendHtml(ctx.res, 200, views.addPage(frame(ctx, "Add person"), site, ctx.directory.version, plainGroups(ctx.directory), { username: "", displayname: "", email: "", groups: [], newGroups: "", apps: [], mode: "temporary" }, {}));
+    sendHtml(ctx.res, 200, views.addPage(frame(ctx, "Add person"), site, ctx.directory.version, plainGroups(ctx.directory), { username: "", displayname: "", email: "", groups: [], newGroups: "", apps: [], until: "", mode: "temporary" }, {}));
   });
 
   post(/^\/add$/, async (ctx) => {
@@ -45,6 +70,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       displayname: field(ctx, "displayname"),
       email: field(ctx, "email"),
       ...accessFrom(ctx),
+      until: field(ctx, "until"),
       mode: field(ctx, "mode") === "typed" ? "typed" : "temporary",
     };
     const byLink = provider.features.credential === "link";
@@ -53,6 +79,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     const email = check.email(values.email);
     const groups = check.groups(appList, values.groups, values.newGroups, plainGroups(current));
     const apps = check.apps(appList, values.apps);
+    const until = lastDay(values.until, username.ok ? username.value : "", groups.ok ? groups.value : []);
     const password = values.mode === "typed" && !byLink ? check.newPassword(field(ctx, "password"), field(ctx, "password2")) : ({ ok: true, value: temporaryPassword() } as const);
     const errors: FieldErrors = {
       username: username.ok ? undefined : username.error,
@@ -60,13 +87,14 @@ export function peopleRoutes(kit: Kit): Route[] {
       email: email.ok ? undefined : email.error,
       groups: groups.ok ? undefined : groups.error,
       apps: apps.ok ? undefined : apps.error,
+      until: until.ok ? undefined : until.error,
       ...(password.ok ? {} : { [password.field]: password.error }),
     };
     const show = async (status: number, extra: FieldErrors) => {
       const directory = await provider.directory();
       sendHtml(ctx.res, status, views.addPage(frame(ctx, "Add person"), site, directory.version, plainGroups(directory), values, { ...errors, ...extra }));
     };
-    if (!username.ok || !displayname.ok || !email.ok || !groups.ok || !apps.ok || !password.ok) return show(422, {});
+    if (!username.ok || !displayname.ok || !email.ok || !groups.ok || !apps.ok || !until.ok || !password.ok) return show(422, {});
 
     if (current.people.some((p) => p.username === username.value)) return show(422, { username: "That username is taken." });
     if (current.version !== field(ctx, "version")) return show(409, { form: CONFLICT });
@@ -93,6 +121,10 @@ export function peopleRoutes(kit: Kit): Route[] {
     }
     await record(ctx, "add", person, outcome.detail);
     await recordApps(ctx, person, [], person.groups);
+    // Their ID is the provider's to give. Without a last day this still clears one kept from someone before with the same ID.
+    const added = (await provider.directory()).people.find((p) => p.username === person.username);
+    const unsaved = added && (await saveLastDay(ctx, added, until.value));
+    if (unsaved) outcome = { ...outcome, note: unsaved };
     const path = personPath(person.username);
     // The link is made from its own page, so a reload here can't make another.
     if (byLink) return done(ctx, path, sentence(`Added ${person.displayname}`, { ...outcome, note: outcome.note ?? "but they can’t sign in until you give them a sign\u2011in link" }));
@@ -111,7 +143,7 @@ export function peopleRoutes(kit: Kit): Route[] {
   get(/^\/people\/([^/]+)$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
     const details = await provider.details(person);
-    sendHtml(ctx.res, 200, views.personPage(frame(ctx, person.displayname), site, { person, details, me: ctx.me.username, now: now() }));
+    sendHtml(ctx.res, 200, views.personPage(frame(ctx, person.displayname), site, { person, details, until: endDates.of(person.id), me: ctx.me.username, now: now() }));
   });
 
   get(/^\/people\/([^/]+)\/sign-ins$/, async (ctx, [raw = ""]) => {
@@ -125,19 +157,20 @@ export function peopleRoutes(kit: Kit): Route[] {
 
   get(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
-    const values = { displayname: person.displayname, email: person.email ?? "", groups: appList.others(person.groups), newGroups: "", apps: appList.of(person.groups).map((app) => app.id) };
+    const values = { displayname: person.displayname, email: person.email ?? "", groups: appList.others(person.groups), newGroups: "", apps: appList.of(person.groups).map((app) => app.id), until: endDates.of(person.id) ?? "" };
     sendHtml(ctx.res, 200, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, {}));
   });
 
   post(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
-    const values = { displayname: field(ctx, "displayname"), email: field(ctx, "email"), ...accessFrom(ctx) };
+    const values = { displayname: field(ctx, "displayname"), email: field(ctx, "email"), ...accessFrom(ctx), until: field(ctx, "until") };
     const displayname = check.displayName(values.displayname);
     const email = check.email(values.email);
     const groups = check.groups(appList, values.groups, values.newGroups, plainGroups(ctx.directory));
     const apps = check.apps(appList, values.apps);
-    if (!displayname.ok || !email.ok || !groups.ok || !apps.ok) {
-      const errors = { displayname: displayname.ok ? undefined : displayname.error, email: email.ok ? undefined : email.error, groups: groups.ok ? undefined : groups.error, apps: apps.ok ? undefined : apps.error };
+    const until = lastDay(values.until, person.username, groups.ok ? groups.value : []);
+    if (!displayname.ok || !email.ok || !groups.ok || !apps.ok || !until.ok) {
+      const errors = { displayname: displayname.ok ? undefined : displayname.error, email: email.ok ? undefined : email.error, groups: groups.ok ? undefined : groups.error, apps: apps.ok ? undefined : apps.error, until: until.ok ? undefined : until.error };
       sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, errors));
       return;
     }
@@ -148,9 +181,13 @@ export function peopleRoutes(kit: Kit): Route[] {
       sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, { groups: `You can’t take yourself out of ${admins.group}. Another admin can.` }));
       return;
     }
+    const edited = displayname.value !== person.displayname || email.value !== person.email || !sameList(appList.others(after), appList.others(person.groups));
     await attempt(ctx, personPath(person.username), async () => {
       try {
-        await provider.update(person, { displayname: displayname.value, email: email.value, groups: after }, field(ctx, "version"));
+        // The provider has nothing to save when only their last day changed.
+        if (!edited && sameList(after, person.groups)) {
+          if (field(ctx, "version") !== person.version) throw new ConflictError();
+        } else await provider.update(person, { displayname: displayname.value, email: email.value, groups: after }, field(ctx, "version"));
       } catch (error) {
         if (!(error instanceof ConflictError)) throw error;
         // The form is shown again with what was typed, against the current version.
@@ -158,9 +195,11 @@ export function peopleRoutes(kit: Kit): Route[] {
         sendHtml(ctx.res, 409, views.editPage(frame(ctx, "Edit details"), site, personIn(fresh, raw), plainGroups(fresh), values, { form: CONFLICT }));
         return;
       }
-      const target = { username: person.username, displayname: displayname.value };
-      await record(ctx, "edit", target);
+      const target = { id: person.id, username: person.username, displayname: displayname.value };
+      if (edited) await record(ctx, "edit", target);
       await recordApps(ctx, target, person.groups, after);
+      const unsaved = await saveLastDay(ctx, target, until.value);
+      if (unsaved) return refuse(ctx, personPath(person.username), sentence("Saved the rest", { note: unsaved }));
       done(ctx, personPath(person.username), "Saved.");
     });
   });
@@ -272,6 +311,8 @@ export function peopleRoutes(kit: Kit): Route[] {
       refuseLockout(person.username, ctx.me.username, admins, "delete");
       const outcome = await provider.remove(person, field(ctx, "version"));
       await record(ctx, "delete", person, outcome.detail);
+      // Left behind it would do nothing, unless someone else is given the same ID.
+      await endDates.set(person.id, undefined).catch((error: Error) => log(`last day of ${person.username}: ${error.message}`));
       const report = outcome.note?.startsWith("but ") ? refuse : done;
       report(ctx, "/", sentence(`Deleted ${person.displayname}`, outcome));
     });

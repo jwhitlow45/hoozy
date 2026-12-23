@@ -1,38 +1,17 @@
-import type { AuditEntry } from "../audit.ts";
-import { type Html, html, type Part } from "../html.ts";
+import { describe } from "../actions.ts";
+import { type AuditEntry, ITSELF } from "../audit.ts";
+import { type Html, html } from "../html.ts";
 import { back, dots, type Frame, layout, nameOf, prose, time, token } from "./page.ts";
 
 /** The log of changes. */
 
-/** Each kind of change in words, given who it was for. */
-const ACTIONS: Record<string, (who: Part, entry: AuditEntry) => Part> = {
-  "sign-in": () => "Signed in",
-  "sign-in-refused": (who) => html`Refused ${who}, who isn’t an admin`,
-  "sign-out": () => "Signed out",
-  add: (who) => html`Added ${who}`,
-  edit: (who) => html`Changed details for ${who}`,
-  apps: (who, e) => html`Changed apps for ${who}: ${e.detail ?? ""}`,
-  "set-password": (who) => html`Set a password for ${who}`,
-  "temporary-password": (who) => html`Made a temporary password for ${who}`,
-  disable: (who) => html`Disabled ${who}`,
-  enable: (who) => html`Enabled ${who}`,
-  delete: (who) => html`Deleted ${who}`,
-  "delete-passkey": (who, e) => html`Removed passkey “${e.detail ?? ""}” for ${who}`,
-  "delete-passkeys": (who) => html`Removed all passkeys for ${who}`,
-  "delete-factor": (who, e) => html`Removed “${e.detail ?? ""}” for ${who}`,
-  "sign-in-link": (who) => html`Made a sign\u2011in link for ${who}`,
-  "delete-totp": (who) => html`Removed the authenticator app for ${who}`,
-  "lift-ban": (who) => html`Lifted the ban on ${who}`,
-};
-
 function entryRow(entry: AuditEntry, names: ReadonlyMap<string, string>, now: Date): Html {
-  const describe = ACTIONS[entry.action];
   const date = new Date(entry.time);
   // An address ban's target is an address, never a person.
   const who = entry.action === "lift-ban" && entry.detail === "ip" ? token(entry.target) : nameOf(entry.target, names, entry.name);
   return html`<li class="item"><span class="item-text">
-<span>${describe ? describe(who, entry) : html`${entry.action} ${who}`}</span>
-${dots([time(Number.isNaN(date.getTime()) ? undefined : date, now, { capital: true }), html`By&nbsp;${nameOf(entry.actor, names)}`, entry.ip && html`From&nbsp;${token(entry.ip)}`])}
+<span>${describe(entry, who)}</span>
+${dots([time(Number.isNaN(date.getTime()) ? undefined : date, now, { capital: true }), entry.actor === ITSELF ? "Automatic" : html`By&nbsp;${nameOf(entry.actor, names)}`, entry.ip && html`From&nbsp;${token(entry.ip)}`])}
 </span></li>`;
 }
 

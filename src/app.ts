@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { ITSELF } from "./audit.ts";
+import { dayOf } from "./format.ts";
 import { appendCookie, clearCookie, cookie, HttpError, parseCookies, readForm, redirect, sendHtml, sendText, setSecurityHeaders } from "./http.ts";
 import { type AppDeps, createKit } from "./kit.ts";
 import { LoginRefused } from "./oidc.ts";
@@ -9,17 +11,21 @@ import { peopleRoutes } from "./routes/people.ts";
 import { LOGIN_COOKIE, LOGIN_MS, sameSecret, SESSION_COOKIE, type Session } from "./session.ts";
 import { messagePage, signedInPage } from "./views/page.ts";
 
-export type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+export interface App {
+  handle: (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+  /** What the app does with nobody asking. Called every minute, and never throws. */
+  tick: () => Promise<void>;
+}
 
 /**
  * The server: who is asking, whether they may, and which route answers. The
  * pages and changes themselves are in routes/.
  */
-export function createApp(deps: AppDeps): Handler {
+export function createApp(deps: AppDeps): App {
   const host = new URL(deps.publicOrigin).host;
   const { sessions } = deps;
   const kit = createKit(deps);
-  const { provider, admins, audit, log } = kit;
+  const { provider, admins, audit, endDates, now, log } = kit;
   const routes = [...peopleRoutes(kit), ...appRoutes(kit), ...changeRoutes(kit)];
 
   /**
@@ -31,6 +37,36 @@ export function createApp(deps: AppDeps): Handler {
     const result = changes.then(work);
     changes = result.catch(() => {});
     return result;
+  }
+
+  /** Disables everyone whose last day is over. One that fails is tried again the next time. */
+  async function endAccounts(): Promise<void> {
+    if (endDates.due(dayOf(now())).length === 0) return;
+    await inTurn(async () => {
+      for (const id of endDates.due(dayOf(now()))) {
+        // Read again for each, as disabling the one before can change the version.
+        const person = (await provider.directory()).people.find((p) => p.id === id);
+        try {
+          // An admin's account could be the only way in, so someone made one since stays.
+          const keep = person && admins.includes(person);
+          if (person && !person.disabled) {
+            if (!keep) await provider.setDisabled(person, true, person.version);
+            await audit.record({ actor: ITSELF, action: keep ? "not-ended" : "ended", target: person.username, name: person.displayname });
+          }
+          await endDates.set(id, undefined);
+        } catch (error) {
+          log(`last day of ${person?.username ?? id}: ${(error instanceof ProviderError && error.log) || (error as Error).message}`);
+        }
+      }
+    });
+  }
+
+  async function tick(): Promise<void> {
+    try {
+      await endAccounts();
+    } catch (error) {
+      log(`last days: ${(error instanceof ProviderError && error.log) || (error as Error).message}`);
+    }
   }
 
   // ------------------------------------------------------------- signing in and out
@@ -206,7 +242,7 @@ export function createApp(deps: AppDeps): Handler {
     throw new HttpError(404, "There’s nothing here.");
   }
 
-  return async (req, res) => {
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     setSecurityHeaders(res);
     try {
       await dispatch(req, res);
@@ -231,5 +267,7 @@ export function createApp(deps: AppDeps): Handler {
       log(`error: ${(error as Error).stack ?? String(error)}`);
       sendHtml(res, 500, messagePage("Something went wrong", "The server hit an error. Check the container’s log.", { href: "/", label: "Go to people" }));
     }
-  };
+  }
+
+  return { handle, tick };
 }

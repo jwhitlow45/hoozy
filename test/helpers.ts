@@ -7,9 +7,10 @@ import { DatabaseSync } from "node:sqlite";
 import { APPS, makeFixtureDir, type FixtureDir } from "../fixtures/build.ts";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
 import { Admins } from "../src/admins.ts";
-import { createApp, type Handler } from "../src/app.ts";
+import { type App, createApp } from "../src/app.ts";
 import type { AppList } from "../src/apps.ts";
 import { AuditLog } from "../src/audit.ts";
+import { EndDates } from "../src/end-dates.ts";
 import type { Login } from "../src/oidc.ts";
 import type { Provider } from "../src/provider.ts";
 import { AutheliaDb } from "../src/providers/authelia/db.ts";
@@ -26,7 +27,7 @@ export interface Response {
   body: string;
 }
 
-export function listen(handler: Handler | ((req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void)): Promise<{ server: Server; port: number }> {
+export function listen(handler: App["handle"] | ((req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void)): Promise<{ server: Server; port: number }> {
   const server = createServer((req, res) => void handler(req, res));
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve({ server, port: (server.address() as AddressInfo).port }));
@@ -90,6 +91,8 @@ export interface TestApp {
   users: UsersFile;
   db: AutheliaDb;
   audit: AuditLog;
+  endDates: EndDates;
+  tick: App["tick"];
   signIn(username?: string): Session;
   close(): Promise<void>;
 }
@@ -102,6 +105,7 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
   const users = new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups"), { quietMs: 0 });
   const db = new AutheliaDb(fixture.dbFile);
   const audit = new AuditLog(fixture.dataDir);
+  const endDates = new EndDates(fixture.dataDir);
   const login: Login = options.login ?? {
     async begin() {
       return { url: new URL("https://auth.test/authorize?client_id=accounts"), state: "s", nonce: "n", codeVerifier: "v" };
@@ -117,12 +121,14 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
     provider,
     apps: options.apps ?? APPS,
     audit,
+    endDates,
     login,
+    ...(options.now && { now: () => new Date(options.now!()) }),
     sessions,
     stylesheet: readFileSync(new URL("../src/style.css", import.meta.url)),
     log: () => {},
   });
-  const { server, port } = await listen(app);
+  const { server, port } = await listen(app.handle);
   return {
     port,
     server,
@@ -131,6 +137,8 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
     users,
     db,
     audit,
+    endDates,
+    tick: app.tick,
     signIn: (username = "alex") => sessions.create({ id: provider instanceof MemoryProvider ? provider.idOf(username) : username, sub: `sub-${username}`, username }),
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };

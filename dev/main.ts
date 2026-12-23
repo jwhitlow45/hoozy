@@ -7,6 +7,7 @@ import { MemoryProvider } from "../fixtures/memory-provider.ts";
 import { Admins } from "../src/admins.ts";
 import { createApp } from "../src/app.ts";
 import { AuditLog } from "../src/audit.ts";
+import { EndDates } from "../src/end-dates.ts";
 import { cookie } from "../src/http.ts";
 import type { Login } from "../src/oidc.ts";
 import type { Provider } from "../src/provider.ts";
@@ -68,6 +69,7 @@ const app = createApp({
   provider,
   apps: APPS,
   audit: new AuditLog(fixture.dataDir),
+  endDates: new EndDates(fixture.dataDir),
   login,
   sessions,
   stylesheet: readFileSync(new URL("../src/style.css", import.meta.url)),
@@ -88,7 +90,7 @@ const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }
     res.end();
     return;
   }
-  void app(req, res);
+  void app.handle(req, res);
 });
 
 server.listen(port, "127.0.0.1", () => {

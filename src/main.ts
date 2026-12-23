@@ -5,6 +5,7 @@ import { createApp } from "./app.ts";
 import { AppsFileError, loadApps } from "./apps.ts";
 import { AuditLog } from "./audit.ts";
 import { ConfigError, loadConfig } from "./config.ts";
+import { EndDates, EndDatesError } from "./end-dates.ts";
 import { OidcLogin } from "./oidc.ts";
 import { createProvider } from "./providers/index.ts";
 import { SessionStore } from "./session.ts";
@@ -18,12 +19,14 @@ import { SessionStore } from "./session.ts";
 
 let config;
 let apps;
+let endDates;
 try {
   config = loadConfig();
   apps = loadApps(config.appsFile);
   const { adminGroup } = config;
   const shared = apps.all.find((app) => app.group === adminGroup);
   if (shared) throw new ConfigError(`ADMIN_GROUP is also the group for ${shared.name}, so letting someone into it would make them an admin`);
+  endDates = new EndDates(config.dataDir);
 } catch (error) {
   if (error instanceof ConfigError) {
     console.error(`config: ${error.message}`);
@@ -31,6 +34,10 @@ try {
   }
   if (error instanceof AppsFileError) {
     console.error(`apps file: ${error.message}`);
+    process.exit(1);
+  }
+  if (error instanceof EndDatesError) {
+    console.error(`last days: ${error.message}`);
     process.exit(1);
   }
   throw error;
@@ -41,12 +48,13 @@ if (config.secondFactorAmr === undefined) {
 }
 
 const sessions = new SessionStore();
-const handler = createApp({
+const app = createApp({
   publicOrigin: config.publicOrigin,
   admins: new Admins({ user: config.adminUser, sub: config.adminSub, group: config.adminGroup }),
   provider: createProvider(config, (message) => console.error(message)),
   apps,
   audit: new AuditLog(config.dataDir),
+  endDates,
   login: new OidcLogin({
     issuer: config.oidcIssuer,
     clientId: config.oidcClientId,
@@ -59,14 +67,17 @@ const handler = createApp({
   stylesheet: readFileSync(new URL("./style.css", import.meta.url)),
 });
 
-const server = createServer(handler);
+const server = createServer(app.handle);
 // Short limits suit a page of small forms, and keep a slow client from holding a connection.
 server.headersTimeout = 10_000;
 server.requestTimeout = 30_000;
 server.keepAliveTimeout = 5_000;
 
-const sweep = setInterval(() => sessions.sweep(), 60_000);
-sweep.unref();
+void app.tick();
+setInterval(() => {
+  sessions.sweep();
+  void app.tick();
+}, 60_000).unref();
 
 server.listen(config.port, config.host, () => {
   console.log(`listening on ${config.host}:${config.port} for ${config.publicOrigin}`);

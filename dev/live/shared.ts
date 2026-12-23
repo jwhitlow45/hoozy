@@ -8,6 +8,7 @@ import { Admins } from "../../src/admins.ts";
 import { createApp } from "../../src/app.ts";
 import { AuditLog } from "../../src/audit.ts";
 import { type Config, loadConfig } from "../../src/config.ts";
+import { EndDates } from "../../src/end-dates.ts";
 import { OidcLogin } from "../../src/oidc.ts";
 import type { Provider } from "../../src/provider.ts";
 import { createProvider } from "../../src/providers/index.ts";
@@ -86,6 +87,7 @@ export async function startApp(port: number, env: Record<string, string>): Promi
     provider,
     apps: APPS,
     audit: new AuditLog(config.dataDir),
+    endDates: new EndDates(config.dataDir),
     login: new OidcLogin({
       issuer: config.oidcIssuer,
       clientId: config.oidcClientId,
@@ -97,7 +99,7 @@ export async function startApp(port: number, env: Record<string, string>): Promi
     sessions: new SessionStore(),
     stylesheet: readFileSync(new URL("../../src/style.css", import.meta.url)),
   });
-  const server = createServer(tls, (req, res) => void app(req, res));
+  const server = createServer(tls, (req, res) => void app.handle(req, res));
   servers.push(server);
   await listening(server, port);
   return { origin, provider, config };

@@ -1,5 +1,6 @@
 import type { AuditEntry } from "../audit.ts";
-import { plural } from "../format.ts";
+import type { EndDates } from "../end-dates.ts";
+import { capitalize, day, plural } from "../format.ts";
 import { lasts, mustKeep } from "../guard.ts";
 import { type Html, html, type Part } from "../html.ts";
 import { groupIcon } from "../icons.ts";
@@ -23,6 +24,7 @@ export interface HomeData {
   /** What was searched for. Empty when nothing was, and then `found` is everyone. */
   query: string;
   found: Person[];
+  endDates: Pick<EndDates, "of">;
   overview: Overview;
   recent: AuditEntry[];
   /** The username of the admin at the page. */
@@ -44,7 +46,7 @@ ${problemNotice(overview.problem)}
 ${(data.query !== "" || data.people.length >= SEARCH_FROM) && searchForm(data.query)}
 ${data.found.length > 0
   ? html`<ul class="card rows">
-${data.found.map((person) => personRow(site, person, overview, data.me, now))}
+${data.found.map((person) => personRow(site, person, overview, data.endDates.of(person.id), data.me, now))}
 </ul>`
   : html`<p class="card meta">${prose("Nobody matches. You can search by name, username, email, group or app.")}</p>`}
 </section>`;
@@ -78,7 +80,7 @@ function factorFacts(summary: Summary | undefined): Part[] {
   return [passkeys !== undefined && passkeys > 0 && plural(passkeys, "passkey"), passkeys === 0 && totp === undefined && "No passkey", totp && "Authenticator app"];
 }
 
-function personRow(site: Site, person: Person, overview: Overview, me: string, now: Date): Html {
+function personRow(site: Site, person: Person, overview: Overview, until: string | undefined, me: string, now: Date): Html {
   const summary = overview.summaries.get(person.username);
   const failures = summary?.failuresToday ?? 0;
   return html`<li><a class="row" href="${personPath(person.username)}">
@@ -89,6 +91,7 @@ ${dots([
   ...factorFacts(summary),
   summary?.lastSignIn ? html`Signed in ${time(summary.lastSignIn, now)}` : overview.knowsSignIns && "Never signed in",
   appCount(site, person.groups),
+  until && !person.disabled && `Last day ${day(until, now)}`,
   failures > 0 && html`<span class="bad">${plural(failures, "failed sign\u2011in")} today</span>`,
 ])}
 ${chips("Groups", groupChips(site, person.groups))}
@@ -137,6 +140,8 @@ ${session && writable && html`<form method="post" action="/bans/${ban.kind}/${ba
 export interface PersonData {
   person: Person;
   details: PersonDetails;
+  /** Their last day, if they have one. */
+  until: string | undefined;
   /** The username of the admin at the page. */
   me: string;
   now: Date;
@@ -171,6 +176,7 @@ ${dots([token(person.username), self ? "You" : site.admins.includes(person) && "
 <div><dt>Email</dt><dd>${person.email ? token(person.email) : none}</dd></div>
 <div><dt>Groups</dt><dd>${groups.length > 0 ? chips("Groups", groups) : none}</dd></div>
 ${site.apps.all.length > 0 && html`<div><dt>Apps</dt><dd>${apps.length > 0 ? chips("Apps", apps) : none}</dd></div>`}
+${data.until && html`<div><dt>Last day</dt><dd>${capitalize(day(data.until, now))}</dd></div>`}
 </dl>
 <div class="actions"><a class="button small" href="${personPath(person.username, "/edit")}">Edit</a></div>
 </section>
@@ -320,10 +326,15 @@ ${site.apps.all.length > 0 && picker({
 })}`;
 }
 
+function lastDayField(value: string, errors: FieldErrors): Html {
+  return field({ name: "until", label: "Last day", type: "date", value, help: "Optional. After it, their account is disabled.", error: errors.until });
+}
+
 export interface PersonFormValues extends AccessFormValues {
   username: string;
   displayname: string;
   email: string;
+  until: string;
   mode: "temporary" | "typed";
 }
 
@@ -340,6 +351,7 @@ ${field({ name: "username", label: "Username", value: values.username, help: "Lo
 ${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64 })}
 ${field({ name: "email", label: "Email", value: values.email, help: "Optional.", type: "email", error: errors.email, autocomplete: "off", maxlength: 254 })}
 ${accessFields(site, values, groupsInUse, errors)}
+${lastDayField(values.until, errors)}
 ${site.features.credential === "password" && html`<fieldset class="choices">
 <legend>Password</legend>
 <label class="choice"><input type="radio" name="mode" value="temporary" id="mode-temporary"${values.mode === "temporary" && html` checked`}> Make a temporary one</label>
@@ -361,6 +373,7 @@ ${field({ name: "password2", label: "Confirm password", type: "password", error:
 export interface DetailsFormValues extends AccessFormValues {
   displayname: string;
   email: string;
+  until: string;
 }
 
 export function editPage(frame: Frame & { session: Session }, site: Site, person: Person, groupsInUse: string[], values: DetailsFormValues, errors: FieldErrors): Html {
@@ -375,6 +388,7 @@ ${csrfField(frame.session)}
 ${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64 })}
 ${field({ name: "email", label: "Email", value: values.email, help: "Optional.", type: "email", error: errors.email, autocomplete: "off", maxlength: 254 })}
 ${accessFields(site, values, groupsInUse, errors)}
+${!site.admins.includes(person) && lastDayField(values.until, errors)}
 <div class="actions"><button class="button primary">Save</button><a class="button quiet" href="${personPath(person.username)}">Cancel</a></div>
 </form>`,
   );

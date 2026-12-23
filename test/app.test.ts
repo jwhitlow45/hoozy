@@ -282,7 +282,7 @@ test("saving apps changes only those groups, keeps the file's order, and logs wh
     assert.equal((await save(["nextcloud", "radarr", "home-assistant"], ["household"])).status, 303);
     assert.deepEqual(await groups(), ["household", "app-home-assistant", "app-nextcloud", "app-radarr"]);
     const entries = await own.audit.recent(2);
-    assert.deepEqual(entries.map((e) => [e.action, e.detail]), [["apps", "added Radarr, removed Sonarr"], ["edit", undefined]]);
+    assert.deepEqual(entries.map((e) => [e.action, e.detail]), [["apps", "added Radarr, removed Sonarr"]], "no edit entry when only apps changed");
 
     assert.equal((await save(["nextcloud", "radarr", "home-assistant"], [])).status, 303);
     assert.deepEqual(await groups(), ["app-home-assistant", "app-nextcloud", "app-radarr"]);

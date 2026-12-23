@@ -4,6 +4,7 @@
  */
 
 import type { AppList } from "./apps.ts";
+import { dayOf } from "./format.ts";
 import { NAME } from "./names.ts";
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -66,6 +67,16 @@ export function groups(list: AppList, picked: string[], typed: string, inUse: st
   if (bad !== undefined) return { ok: false, error: `“${bad.slice(0, 40)}” isn’t a valid group. ${nameProblem(bad)}` };
   if (names.length > GROUPS_MAX) return { ok: false, error: `Keep it to ${GROUPS_MAX} groups.` };
   return { ok: true, value: names };
+}
+
+/** Someone's last day, as a date field sends it. Empty means there is none. */
+export function lastDay(raw: string, now: Date): Checked<string | undefined> {
+  const value = raw.trim();
+  if (!value) return { ok: true, value: undefined };
+  const noon = new Date(`${value}T12:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(noon.getTime()) || dayOf(noon) !== value) return { ok: false, error: "Enter a date like 2026-12-31." };
+  if (value < dayOf(now)) return { ok: false, error: "Pick today or a later day." };
+  return { ok: true, value };
 }
 
 /** Apps picked by their IDs, as the groups that let someone into them. */

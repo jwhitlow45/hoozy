@@ -39,6 +39,19 @@ export function at(date: Date, now: Date): string {
   return monthDayYear.format(date);
 }
 
+/** The day a time falls on, as a date field sends it: 2026-12-31. */
+export function dayOf(date: Date): string {
+  return dayKey.format(date);
+}
+
+/** A day with no time to it, given as a date field sends it. */
+export function day(value: string, now: Date): string {
+  if (value === dayOf(now)) return "today";
+  // Noon is on the same day whatever the clocks do.
+  const date = new Date(`${value}T12:00:00`);
+  return value.slice(0, 4) === dayOf(now).slice(0, 4) ? monthDay.format(date) : monthDayYear.format(date);
+}
+
 /** The whole date and time, for a hover title. */
 export function fullTime(date: Date): string {
   return full.format(date);

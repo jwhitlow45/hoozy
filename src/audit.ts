@@ -18,6 +18,9 @@ export interface AuditEntry {
   ip?: string;
 }
 
+/** The actor of a change this app made by itself, with no admin behind it. No username is empty. */
+export const ITSELF = "";
+
 /** How much of the end of the file is read to show recent entries. */
 const TAIL_BYTES = 256 * 1024;
 
