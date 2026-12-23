@@ -1,0 +1,10 @@
+# The apps you can let people into. See "Apps" in the README.
+# Each one opens only once your provider has a rule that asks for its group.
+apps:
+  - name: Home Assistant
+    icon: house
+  - name: Nextcloud
+    icon: cloud
+  - name: Sonarr
+    icon: tv
+    checked: every-request

@@ -1,0 +1,54 @@
+services:
+  accounts:
+    build: .
+    container_name: accounts
+    # With Authelia, the user that owns users.yml and the database folder.
+    user: "1000:1000"
+    environment:
+      TZ: Etc/UTC
+      PUBLIC_ORIGIN: https://accounts.example.com
+      ADMIN_USER: alex
+      OIDC_CLIENT_ID: accounts
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+
+      # Keep one of these and delete the rest.
+      PROVIDER: authelia
+      OIDC_ISSUER: https://auth.example.com
+
+      # PROVIDER: authentik
+      # OIDC_ISSUER: https://auth.example.com/application/o/accounts/
+      # PROVIDER_TOKEN_FILE: /run/secrets/provider_token
+
+      # PROVIDER: keycloak
+      # OIDC_ISSUER: https://auth.example.com/realms/home
+
+      # PROVIDER: pocket-id
+      # OIDC_ISSUER: https://auth.example.com
+      # PROVIDER_TOKEN_FILE: /run/secrets/provider_token
+    secrets:
+      - oidc_client_secret
+      # - provider_token
+    volumes:
+      - ./data:/data
+      - ./apps.yml:/config/apps.yml:ro
+      # Authelia only.
+      - ../authelia/config/users.yml:/config/users.yml
+      - ../authelia/data:/authelia-data
+    ports:
+      # For a reverse proxy on this machine. It adds HTTPS, which the page needs.
+      - 127.0.0.1:9092:3000
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 64
+    restart: unless-stopped
+
+secrets:
+  # Files the container's user can read, and nobody else but you.
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
+  # provider_token:
+  #   file: ./secrets/provider_token

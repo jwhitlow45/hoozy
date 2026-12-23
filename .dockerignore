@@ -1,0 +1,30 @@
+# What the build context must not carry.
+#
+# The secret rules are load bearing: they keep secrets out of any layer even
+# if a later edit copies more than it should. They are written `**/name`
+# because Docker matches from the context root and `*` does not cross a slash.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+secrets
+
+# History.
+.git
+.jj
+
+# Rebuilt inside the image, and the host copies are the wrong platform.
+**/node_modules
+
+# Development and test code. dev/ holds the sign-in shortcut, which must
+# never reach the image. The Dockerfile copies src/ alone, and leaving these
+# out of the context means a later COPY cannot pick them up by mistake.
+dev
+test
+fixtures
+
+# Local data from running the app, and what a deployment adds.
+.data
+data
+apps.yml
+docker-compose.yml
