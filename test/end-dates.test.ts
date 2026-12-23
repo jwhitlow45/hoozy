@@ -101,6 +101,26 @@ test("someone can be added with a last day, and an old one goes with the account
   }
 });
 
+test("a form drawn before someone else set a last day doesn't take it away", async () => {
+  const own = await startApp();
+  try {
+    const session = own.signIn();
+    const later = dayOf(new Date(Date.now() + 40 * 24 * 60 * 60 * 1000));
+    const { version } = await own.users.read();
+    const save = async (fields: Record<string, string>) => postForm(own.port, "/people/robin/edit", session, { version, displayname: "Robin", email: "", group: "household", ...fields });
+    const stale = { displayname: "Robin R.", until: "", "had-until": "" };
+    assert.equal((await save({ until: later, "had-until": "" })).status, 303);
+    const refused = await save(stale);
+    assert.equal(refused.status, 409);
+    assert.match(refused.body, new RegExp(`name="had-until" value="${later}"`), "the form comes back knowing of it");
+    assert.equal(own.endDates.of("robin"), later);
+    const invalid = await save({ ...stale, displayname: "" });
+    assert.match(invalid.body, new RegExp(`name="version" value="${version}">\\s*<input type="hidden" name="had-until" value="">`), "and one with a mistake in it stays as old as it was");
+  } finally {
+    await own.close();
+  }
+});
+
 test("an admin has no last day, and someone made one since is kept", async () => {
   let now = NOW.getTime();
   const own = await startApp({ admins: new Admins({ user: "alex", group: "admins" }), now: () => now });

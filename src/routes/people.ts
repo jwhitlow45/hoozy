@@ -155,10 +155,16 @@ export function peopleRoutes(kit: Kit): Route[] {
     sendHtml(ctx.res, 200, views.signInsPage(frame(ctx, `Sign\u2011ins for ${person.displayname}`), site, person, history, page, now()));
   });
 
+  function showEdit(ctx: Ctx, status: number, person: Person, directory: Directory, values: views.DetailsFormValues, errors: FieldErrors): void {
+    // One that comes back with a mistake in it is still as old as it was, and has to be refused if something changed since.
+    const drawn = status === 422 ? { version: field(ctx, "version"), until: field(ctx, "had-until") } : { version: person.version, until: endDates.of(person.id) ?? "" };
+    sendHtml(ctx.res, status, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(directory), values, drawn, errors));
+  }
+
   get(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
     const values = { displayname: person.displayname, email: person.email ?? "", groups: appList.others(person.groups), newGroups: "", apps: appList.of(person.groups).map((app) => app.id), until: endDates.of(person.id) ?? "" };
-    sendHtml(ctx.res, 200, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, {}));
+    showEdit(ctx, 200, person, ctx.directory, values, {});
   });
 
   post(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
@@ -171,19 +177,20 @@ export function peopleRoutes(kit: Kit): Route[] {
     const until = lastDay(values.until, person.username, groups.ok ? groups.value : []);
     if (!displayname.ok || !email.ok || !groups.ok || !apps.ok || !until.ok) {
       const errors = { displayname: displayname.ok ? undefined : displayname.error, email: email.ok ? undefined : email.error, groups: groups.ok ? undefined : groups.error, apps: apps.ok ? undefined : apps.error, until: until.ok ? undefined : until.error };
-      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, errors));
-      return;
+      return showEdit(ctx, 422, person, ctx.directory, values, errors);
     }
     // The groups they keep stay in the order they had, so a save changes only what it means to.
     const wanted = [...groups.value, ...apps.value];
     const after = [...person.groups.filter((group) => wanted.includes(group)), ...wanted.filter((group) => !person.groups.includes(group))];
     if (leavesAdmins(person, after, admins) && mustKeep(person.username, ctx.me.username, admins)) {
-      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, { groups: person.username === admins.main ? `The main admin stays in ${admins.group}.` : `You can’t take yourself out of ${admins.group}. Another admin can.` }));
-      return;
+      const groups = person.username === admins.main ? `The main admin stays in ${admins.group}.` : `You can’t take yourself out of ${admins.group}. Another admin can.`;
+      return showEdit(ctx, 422, person, ctx.directory, values, { groups });
     }
     const edited = displayname.value !== person.displayname || email.value !== person.email || !sameList(appList.others(after), appList.others(person.groups));
     await attempt(ctx, personPath(person.username), async () => {
       try {
+        // The version is the provider's, and says nothing of the last day kept here.
+        if (field(ctx, "had-until") !== (endDates.of(person.id) ?? "")) throw new ConflictError();
         // The provider has nothing to save when only their last day changed.
         if (!edited && sameList(after, person.groups)) {
           if (field(ctx, "version") !== person.version) throw new ConflictError();
@@ -192,8 +199,7 @@ export function peopleRoutes(kit: Kit): Route[] {
         if (!(error instanceof ConflictError)) throw error;
         // The form is shown again with what was typed, against the current version.
         const fresh = await provider.directory();
-        sendHtml(ctx.res, 409, views.editPage(frame(ctx, "Edit details"), site, personIn(fresh, raw), plainGroups(fresh), values, { form: CONFLICT }));
-        return;
+        return showEdit(ctx, 409, personIn(fresh, raw), fresh, values, { form: CONFLICT });
       }
       const target = { id: person.id, username: person.username, displayname: displayname.value };
       if (edited) await record(ctx, "edit", target);

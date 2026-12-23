@@ -376,7 +376,7 @@ export interface DetailsFormValues extends AccessFormValues {
   until: string;
 }
 
-export function editPage(frame: Frame & { session: Session }, site: Site, person: Person, groupsInUse: string[], values: DetailsFormValues, errors: FieldErrors): Html {
+export function editPage(frame: Frame & { session: Session }, site: Site, person: Person, groupsInUse: string[], values: DetailsFormValues, drawn: { version: string; until: string }, errors: FieldErrors): Html {
   return layout(
     frame,
     html`${back(personPath(person.username), person.displayname)}
@@ -384,7 +384,8 @@ export function editPage(frame: Frame & { session: Session }, site: Site, person
 ${formError(errors)}
 <form class="card stack" method="post" action="${personPath(person.username, "/edit")}">
 ${csrfField(frame.session)}
-<input type="hidden" name="version" value="${person.version}">
+<input type="hidden" name="version" value="${drawn.version}">
+<input type="hidden" name="had-until" value="${drawn.until}">
 ${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64 })}
 ${field({ name: "email", label: "Email", value: values.email, help: "Optional.", type: "email", error: errors.email, autocomplete: "off", maxlength: 254 })}
 ${accessFields(site, values, groupsInUse, errors)}
