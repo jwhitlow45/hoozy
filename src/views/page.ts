@@ -28,6 +28,12 @@ export interface Frame {
   title: string;
   session?: Session | undefined;
   flash?: Flash | undefined;
+  /**
+   * Whether the page has a refresh button, which an app on a home screen has
+   * no other way to do. Not on the answer to a form: that may show a password
+   * once, which a refresh would lose.
+   */
+  canRefresh?: boolean;
   /** The links at the top, for someone signed in. */
   nav?: readonly NavLink[] | undefined;
 }
@@ -73,7 +79,7 @@ ${commonHead(frame.title)}
 <header class="bar"><div class="column bar-row">
 <a class="brand" href="/">${LOGO}${APP_NAME}</a>
 ${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, icon, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${icon}${label}</a>`)}</nav>`}
-${session && html`<form class="bar-end" method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form>`}
+${session && html`<div class="bar-end">${frame.canRefresh && html`<a class="button quiet" href="" aria-label="Refresh">${MARKS.refresh}</a>`}<form method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form></div>`}
 </div></header>
 <main class="column page">
 ${head}

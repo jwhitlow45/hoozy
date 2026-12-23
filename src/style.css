@@ -371,10 +371,7 @@ summary {
   }
 }
 
-/*
- * On a phone they share out the line between them, from the left text line to
- * the right. With text so large that they need several lines, they don't.
- */
+/* On a phone they share out the line between them, from the left text line to the right. */
 @media (20rem <= width < 30rem) {
   .nav {
     column-gap: var(--space-2);
@@ -395,6 +392,7 @@ summary {
 
 @media (min-width: 40rem) {
   .nav {
+    column-gap: var(--space-3);
     order: 0;
     flex: 1;
     align-self: stretch;
@@ -413,6 +411,7 @@ summary {
  * pushes it onto a line of its own, it stays at the right.
  */
 .bar-end {
+  display: flex;
   margin-inline: auto calc(-1 * var(--control-inset));
 }
 

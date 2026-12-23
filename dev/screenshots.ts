@@ -290,7 +290,8 @@ function measure(): Measured {
 
   // ------------------------------------------------------------ the header
   const brand = document.querySelector(".bar .brand");
-  const signOut = document.querySelector(".bar-end .button");
+  const signOut = document.querySelector(".bar-end form .button");
+  const refresh = document.querySelector(".bar-end > a");
   const logo = document.querySelector(".bar .logo");
   if (logo) on("left line: header logo", box(logo).left, left, logo);
   if (brand && logo) on("centred: header logo", centre(box(logo)), centre(box(brand)), logo);
@@ -301,11 +302,12 @@ function measure(): Measured {
     else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
     const shared = matchMedia("(20rem <= width < 30rem)").matches;
     if (shared) on("right line: header links", box(line.at(-1)!).right, right, line.at(-1));
-    const space = shared ? box(line[1]!).left - box(line[0]!).right : S5;
+    const space = shared ? box(line[1]!).left - box(line[0]!).right : matchMedia("(width >= 40rem)").matches ? S3 : S5;
     if (space < S2) problems.push(`header links are only ${round(space)} apart`);
     for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, space, line[j]);
   }
   if (signOut) on("right line: sign out", textRight(signOut), right, signOut);
+  if (refresh && signOut) on("centred: refresh", centre(box(refresh)), centre(box(signOut)), refresh);
   if (brand && signOut && box(signOut).top < box(brand).bottom) on("centred: header", centre(box(signOut)), centre(box(brand)), signOut);
 
   // ------------------------------------------------------------ the page around the cards
