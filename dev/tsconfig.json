@@ -1,0 +1,11 @@
+{
+  // The screenshot script runs code inside the browser, so it alone needs the
+  // DOM types. Kept apart so the server code cannot use a browser global by
+  // mistake and still typecheck.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["screenshots.ts"],
+  "exclude": []
+}

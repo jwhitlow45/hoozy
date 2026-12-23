@@ -1,0 +1,10 @@
+node_modules
+.data
+/data
+/secrets
+/apps.yml
+/docker-compose.yml
+.env
+.env.*
+.claude
+.DS_Store

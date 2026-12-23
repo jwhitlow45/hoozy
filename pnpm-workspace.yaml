@@ -1,0 +1,7 @@
+# pnpm 11 reads its settings here, not from package.json. The Dockerfile copies
+# this file beside the lockfile, so a frozen install sees the same settings.
+#
+# Only these packages may run install scripts. @node-rs/argon2 needs none (its
+# binary comes as an optional dependency per platform), so the list is empty
+# and a dependency that grows a postinstall step is refused, not run.
+onlyBuiltDependencies: []
