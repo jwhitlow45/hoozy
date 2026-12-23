@@ -43,7 +43,7 @@ export interface NavLink {
 /** What every page's head has. The two names are what a phone puts under the icon on its home screen. */
 function commonHead(title: string): Html {
   return html`<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="${VIOLET}">
 <title>${title} · ${APP_NAME}</title>
@@ -232,6 +232,8 @@ export interface FieldOptions {
   placeholder?: string;
   inputmode?: string;
   maxlength?: number;
+  /** Whether a phone's keyboard starts each word with a capital, as for a person's name. */
+  capitalize?: boolean;
 }
 
 export function field(o: FieldOptions): Html {
@@ -240,7 +242,7 @@ export function field(o: FieldOptions): Html {
   return html`<div class="field">
 <label for="${id}">${o.label}</label>
 ${o.help && html`<p class="help" id="${id}-help">${prose(o.help)}</p>`}
-<input id="${id}" name="${o.name}" type="${o.type ?? "text"}"${o.value !== undefined && html` value="${o.value}"`}${o.autocomplete && html` autocomplete="${o.autocomplete}"`}${o.inputmode && html` inputmode="${o.inputmode}"`}${o.maxlength && html` maxlength="${String(o.maxlength)}"`}${o.required && html` required`}${o.placeholder && html` placeholder="${o.placeholder}"`}${described && html` aria-describedby="${described}"`}${o.error && html` aria-invalid="true"`} autocapitalize="off" spellcheck="false">
+<input id="${id}" name="${o.name}" type="${o.type ?? "text"}"${o.value !== undefined && html` value="${o.value}"`}${o.autocomplete && html` autocomplete="${o.autocomplete}"`}${o.inputmode && html` inputmode="${o.inputmode}"`}${o.maxlength && html` maxlength="${String(o.maxlength)}"`}${o.required && html` required`}${o.placeholder && html` placeholder="${o.placeholder}"`}${described && html` aria-describedby="${described}"`}${o.error && html` aria-invalid="true"`} autocapitalize="${o.capitalize ? "words" : "off"}" spellcheck="false">
 ${o.error && html`<p class="field-error" id="${id}-error">${prose(o.error)}</p>`}
 </div>`;
 }
@@ -271,8 +273,10 @@ ${o.error && html`<p class="field-error" id="${id}-error">${prose(o.error)}</p>`
 </fieldset>`;
 }
 
+/** Above a form that was sent back. A marked field can be far below what a phone shows first, so the top says so too. */
 export function formError(errors: FieldErrors): Part {
-  return errors.form && notice("error", prose(errors.form), "alert");
+  const words = errors.form ?? (Object.values(errors).some(Boolean) && "Not saved. Fix what’s marked below.");
+  return words && notice("error", prose(words), "alert");
 }
 
 // -------------------------------------------------------------- confirming

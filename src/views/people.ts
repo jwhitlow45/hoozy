@@ -353,7 +353,7 @@ ${formError(errors)}
 ${csrfField(frame.session)}
 <input type="hidden" name="version" value="${version}">
 ${field({ name: "username", label: "Username", value: values.username, help: "Lowercase letters, digits, dots, dashes and underscores. It can’t be changed later.", error: errors.username, autocomplete: "off", required: true, maxlength: 32 })}
-${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64 })}
+${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64, capitalize: true })}
 ${field({ name: "email", label: "Email", value: values.email, help: "Optional.", type: "email", error: errors.email, autocomplete: "off", maxlength: 254 })}
 ${accessFields(site, values, groupsInUse, errors)}
 ${lastDayField(values.until, errors)}
@@ -391,7 +391,7 @@ ${formError(errors)}
 ${csrfField(frame.session)}
 <input type="hidden" name="version" value="${drawn.version}">
 <input type="hidden" name="had-until" value="${drawn.until}">
-${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64 })}
+${field({ name: "displayname", label: "Name", value: values.displayname, error: errors.displayname, autocomplete: "off", required: true, maxlength: 64, capitalize: true })}
 ${field({ name: "email", label: "Email", value: values.email, help: "Optional.", type: "email", error: errors.email, autocomplete: "off", maxlength: 254 })}
 ${accessFields(site, values, groupsInUse, errors)}
 ${!site.admins.includes(person) && lastDayField(values.until, errors)}

@@ -771,3 +771,13 @@ test("every page with the header has the strip that keeps iOS from fading its to
   const [, height] = css.match(/\.top-edge \{[^}]*position: fixed;[^}]*height: (\d+)px;/)!;
   assert.ok(Number(height) > 10, "WebKit takes no notice of a shorter one");
 });
+
+test("a form sent back says so at the top, where a phone shows it first", async () => {
+  const session = app.signIn();
+  const { body: form } = await request(app.port, { path: "/add", headers: cookieFor(session) });
+  assert.doesNotMatch(form, /Not saved/);
+  const version = form.match(/name="version" value="([^"]*)"/)![1]!;
+  const { status, body } = await postForm(app.port, "/add", session, { version, username: "Bad Name", displayname: "Somebody", mode: "temporary" });
+  assert.equal(status, 422);
+  assert.match(body, /<h1>Add person<\/h1>\s*<p class="notice error" role="alert">[^]*?Not saved\. Fix what’s marked\u00a0below\.[^]*<form/);
+});

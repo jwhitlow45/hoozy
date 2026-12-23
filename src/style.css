@@ -249,6 +249,16 @@ a {
   outline-offset: 2px;
 }
 
+/* What is there to be tapped. A long press on a phone would otherwise select its words. */
+.bar,
+.button,
+.back,
+.go,
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* ------------------------------------------------------------ layout */
 
 .column {
@@ -412,7 +422,8 @@ a {
 
 .page {
   gap: var(--space-5);
-  padding-block: var(--space-5) var(--space-6);
+  /* Clear of an iPhone's home bar at the bottom. Sideways, the column already ends well inside the notch. */
+  padding-block: var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 
 /*
