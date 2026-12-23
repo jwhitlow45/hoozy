@@ -76,8 +76,8 @@ test("a backup that would lock an admin out, or that Authelia could not read, is
     assert.notEqual(robin, text);
     writeFileSync(own.fixture.usersFile, robin);
     const cases = {
-      "users-2026-12-01T10-00-00-000Z.yml": [text, /You weren’t an admin yet in that backup/],
-      "users-2026-12-01T10-00-01-000Z.yml": [robin.replace("  alex:\n", "  alex:\n    disabled: true\n"), /The main admin can’t sign in in that\sbackup|The main admin can’t sign in in that backup/],
+      "users-2026-12-01T10-00-00-000Z.yml": [text, /That backup could lock you out: your account or groups were different/],
+      "users-2026-12-01T10-00-01-000Z.yml": [robin.replace("  alex:\n", "  alex:\n    disabled: true\n"), /That backup could lock the main admin out/],
       "users-2026-12-01T10-00-02-000Z.yml": ["users:\n  alex: 1\n", /That backup can’t be used: user alex is not a map/],
       "users-2026-12-01T10-00-03-000Z.yml": ["", /That backup can’t be used/],
     } as const;

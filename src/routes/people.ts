@@ -1,5 +1,5 @@
 import { day } from "../format.ts";
-import { leavesAdmins, refuseLockout } from "../guard.ts";
+import { leavesAdmins, mustKeep, refuseLockout } from "../guard.ts";
 import { HttpError, sendHtml } from "../http.ts";
 import { CONFLICT, type Ctx, type Kit, type Route, router } from "../kit.ts";
 import { temporaryPassword } from "../passwords.ts";
@@ -29,9 +29,9 @@ export function peopleRoutes(kit: Kit): Route[] {
     return checked;
   }
 
-  /** Every group there is, apart from the apps' own. */
+  /** Every group there is, apart from the apps' own, and the admins' group even before anyone is in it. */
   function plainGroups(directory: Directory): string[] {
-    return appList.others(directory.groups);
+    return appList.others([...new Set([...directory.groups, ...(admins.group === undefined ? [] : [admins.group])])]);
   }
 
   get(/^\/$/, async (ctx) => {
@@ -177,8 +177,8 @@ export function peopleRoutes(kit: Kit): Route[] {
     // The groups they keep stay in the order they had, so a save changes only what it means to.
     const wanted = [...groups.value, ...apps.value];
     const after = [...person.groups.filter((group) => wanted.includes(group)), ...wanted.filter((group) => !person.groups.includes(group))];
-    if (leavesAdmins(person, after, ctx.me.username, admins)) {
-      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, { groups: `You can’t take yourself out of ${admins.group}. Another admin can.` }));
+    if (leavesAdmins(person, after, admins) && mustKeep(person.username, ctx.me.username, admins)) {
+      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, { groups: person.username === admins.main ? `The main admin stays in ${admins.group}.` : `You can’t take yourself out of ${admins.group}. Another admin can.` }));
       return;
     }
     const edited = displayname.value !== person.displayname || email.value !== person.email || !sameList(appList.others(after), appList.others(person.groups));

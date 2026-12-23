@@ -62,7 +62,7 @@ This page can change every account you have, so keep it off the open internet: o
 
 Only an admin can sign in, and only with a second factor.
 
-- `ADMIN_USER` names one person, the main admin. Nobody can disable or delete them here, or take their last second factor, so there is always a way in.
+- `ADMIN_USER` names one person, the main admin. Nobody can disable or delete them here, or take away their last second factor or their place in `ADMIN_GROUP`, so there is always a way in.
 - `ADMIN_GROUP` makes everyone in a group an admin too. All admins can do the same things, including adding someone to that group. Whoever is taken out of it is signed out at their next click.
 
 Set either one or both. Have your provider let nobody else into this app either: name the same person or group in its rule. Whoever can edit groups at your provider can also make an admin.

@@ -27,18 +27,25 @@ export function refuseLockout(username: string, actor: string, admins: Admins, w
   if (username === admins.main) throw new LockoutError(`You can’t ${what} the main admin.`);
 }
 
-/** Refuses to go back to accounts that don't have both of them, able to sign in and still an admin. */
-export function refuseWithoutAdmins(people: Pick<Person, "username" | "groups" | "disabled">[], actor: string, admins: Admins): void {
+/** Refuses to go back to accounts that don't have both of them, able to sign in, still an admin, and in the admins' group if they are now. */
+export function refuseWithoutAdmins(people: Member[], now: Member[], actor: string, admins: Admins): void {
   for (const username of new Set([actor, ...(admins.main === undefined ? [] : [admins.main])])) {
     const person = people.find((p) => p.username === username);
-    if (person && !person.disabled && admins.includes(person)) continue;
-    throw new LockoutError(username === actor ? "You weren’t an admin yet in that backup, so it would lock you out." : "The main admin can’t sign in in that backup, so it can’t be restored here.");
+    const current = now.find((p) => p.username === username);
+    if (person && !person.disabled && admins.includes(person) && !(current && leavesAdmins(current, person.groups, admins))) continue;
+    throw new LockoutError(`That backup could lock ${username === actor ? "you" : "the main admin"} out: ${username === actor ? "your" : "their"} account or groups were different then.`);
   }
 }
 
-/** Whether an edit would take the admin asking out of the admins. */
-export function leavesAdmins(person: Pick<Person, "username">, groups: string[], actor: string, admins: Admins): boolean {
-  return person.username === actor && !admins.includes({ username: person.username, groups });
+type Member = Pick<Person, "username" | "groups" | "disabled">;
+
+/**
+ * Whether a change of groups takes someone out of the admins' group. The main
+ * admin doesn't need it here, but the provider may let people into this app
+ * by that same group.
+ */
+export function leavesAdmins(person: Pick<Person, "groups">, groups: string[], { group }: Admins): boolean {
+  return group !== undefined && person.groups.includes(group) && !groups.includes(group);
 }
 
 /** Whether a factor is enough to leave an admin with. Recovery codes and the like run out, so they are not. */

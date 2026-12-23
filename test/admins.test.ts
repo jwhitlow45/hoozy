@@ -190,7 +190,7 @@ test("with Authelia, whose IDs are usernames, a deleted admin isn't let back in 
   }
 });
 
-test("admins can't take themselves out of the group, unless they are the main admin anyway", async () => {
+test("admins can't take themselves or the main admin out of the group", async () => {
   const { app, provider, find } = await start("robin");
   try {
     const edit = async (as: string, username: string, groups: string[]) => {
@@ -205,7 +205,13 @@ test("admins can't take themselves out of the group, unless they are the main ad
     assert.deepEqual((await find("kim")).groups, ["household"]);
     const alex = await find("alex");
     await provider.update(alex, { ...alex, groups: ["admins"] }, alex.version);
-    assert.equal((await edit("alex", "alex", ["household"])).status, 303);
+    for (const as of ["alex", "robin"]) {
+      const kept = await edit(as, "alex", ["household"]);
+      assert.equal(kept.status, 422);
+      assert.match(kept.body, /The main admin stays in\sadmins\./);
+    }
+    assert.deepEqual((await find("alex")).groups, ["admins"]);
+    assert.equal((await edit("alex", "robin", ["household"])).status, 303);
   } finally {
     await app.close();
   }
@@ -236,6 +242,16 @@ test("other admins are marked, and forms say what the group means", async () => 
     assert.equal(home.body.match(/<span class="badge">You<\/span>/g)?.length, 1);
     const form = await request(app.port, { path: "/add", headers: cookieFor(session) });
     assert.match(form.body, /Anyone in admins can use this\spage/);
+  } finally {
+    await app.close();
+  }
+});
+
+test("the admins' group can be picked before anyone is in it", async () => {
+  const app = await startApp({ admins: new Admins({ user: "alex", group: "keyholders" }) });
+  try {
+    const session = app.signIn();
+    for (const path of ["/add", "/people/robin/edit"]) assert.match((await request(app.port, { path, headers: cookieFor(session) })).body, /<input type="checkbox" name="group" value="keyholders">/, path);
   } finally {
     await app.close();
   }

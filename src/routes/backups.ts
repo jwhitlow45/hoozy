@@ -34,7 +34,7 @@ export function backupRoutes(kit: Kit): Route[] {
   get(/^\/backups\/([^/]+)$/, async (ctx, [raw = ""]) => {
     await attempt(ctx, "/backups", async () => {
       const { backup, contents } = await find(raw);
-      refuseWithoutAdmins(contents.people, ctx.me.username, admins);
+      refuseWithoutAdmins(contents.people, ctx.directory.people, ctx.me.username, admins);
       sendHtml(ctx.res, 200, views.restorePage(frame(ctx, "Restore a backup"), backup, views.differences(ctx.directory.people, contents, apps), backups, ctx.directory.version, now()));
     });
   });
@@ -42,7 +42,7 @@ export function backupRoutes(kit: Kit): Route[] {
   post(/^\/backups\/([^/]+)$/, async (ctx, [raw = ""]) => {
     await attempt(ctx, "/backups", async () => {
       const { backup, contents } = await find(raw);
-      refuseWithoutAdmins(contents.people, ctx.me.username, admins);
+      refuseWithoutAdmins(contents.people, ctx.directory.people, ctx.me.username, admins);
       await backups.restore(backup.id, field(ctx, "version"));
       // Anyone's password may be another one now, or their account someone else's.
       sessions.destroyOthers(ctx.session);

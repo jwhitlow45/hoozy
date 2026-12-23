@@ -16,7 +16,7 @@ Pocket ID has no passwords. People sign in with passkeys, and this page makes a 
 4. On the client's **General** tab, turn on **PKCE**. Turn on **Requires re-authentication** as well, and Pocket ID asks for your passkey every time you sign in to this page.
 5. On its **Access** tab, choose **Selected groups** and add `accounts-admin`.
 
-Pocket ID can only let groups in, not one person, and groups can be edited on this page. It is `ADMIN_USER` that keeps the others in that group out. If they should all be admins here, set `ADMIN_GROUP` to `accounts-admin`.
+Pocket ID can only let groups in, not one person, and groups can be edited on this page. It is `ADMIN_USER` that keeps the others in that group out. If they should all be admins here, set `ADMIN_GROUP` to `accounts-admin`. Otherwise this page doesn't know what the group is for, so don't take yourself out of it here. If you did, an admin of Pocket ID can put you back.
 
 People can change their own username in Pocket ID, so set `ADMIN_SUB` too. Open **Users**, then yourself, and choose **Copy user ID** from the menu.
 
