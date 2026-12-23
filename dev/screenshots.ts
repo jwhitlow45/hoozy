@@ -538,6 +538,11 @@ function measure(): Measured {
         on("centred: row icon", centre(box(icon)), centre(box(text)), row);
       }
       const chevron = row.querySelector(".chevron");
+      const [name, fact] = text.matches(".line") ? [...text.children] : [];
+      if (name && fact && box(fact).top < box(name).bottom - 1) {
+        on("right line: row fact", box(fact).right, box(text).right, row);
+        on("baseline: row name and fact", baseline(texts(fact)[0]!), baseline(texts(name)[0]!), row);
+      }
       on("right line: chevron tip", tip(chevron, row, "right"), cardRight, row);
       on("centred: chevron", chevron ? centre(box(chevron)) : centre(box(row)), centre(box(text)), row);
     }

@@ -935,6 +935,14 @@ summary {
   font-weight: 700;
 }
 
+/* A name with one short fact at the far end, beside the chevron. The fact goes below only where both can't fit. */
+.row-text.line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
 @media (hover: hover) {
   .row:hover {
     background: var(--sunken);

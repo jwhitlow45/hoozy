@@ -27,7 +27,7 @@ export function appsPage(frame: Frame, { apps }: Site, people: Person[]): Html {
 ${apps.all.map(
   (app) => html`<li><a class="row" href="${appPath(app)}">
 ${app.icon}
-<span class="row-text">
+<span class="row-text line">
 <span class="row-name">${app.name}</span>
 <span class="meta">${reach(app, people)}</span>
 </span>
