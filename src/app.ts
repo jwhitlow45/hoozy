@@ -4,7 +4,7 @@ import { ITSELF } from "./audit.ts";
 import { dayOf } from "./format.ts";
 import { appendCookie, clearCookie, cookie, HttpError, parseCookies, readForm, redirect, sendHtml, sendText, setSecurityHeaders } from "./http.ts";
 import { type AppDeps, createKit } from "./kit.ts";
-import { APP_NAME, LOGO } from "./logo.ts";
+import { APP_NAME, ICON } from "./logo.ts";
 import { LoginRefused } from "./oidc.ts";
 import { type Directory, type Person, ProviderError } from "./provider.ts";
 import { appRoutes } from "./routes/apps.ts";
@@ -30,7 +30,7 @@ export function createApp(deps: AppDeps): App {
   /** What anyone may load, signed in or not. */
   const files = new Map([
     ["/style.css", { type: "text/css; charset=utf-8", content: deps.stylesheet }],
-    ["/icon.svg", { type: "image/svg+xml", content: Buffer.from(LOGO.value) }],
+    ["/icon.svg", { type: "image/svg+xml", content: Buffer.from(ICON.value) }],
     ["/icon.png", { type: "image/png", content: deps.homeScreenIcon }],
   ]);
   const { sessions } = deps;

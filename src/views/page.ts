@@ -3,7 +3,7 @@ import type { AppList } from "../apps.ts";
 import { ago, at, capitalize, fullTime } from "../format.ts";
 import { Html, html, type Part } from "../html.ts";
 import { groupIcon } from "../icons.ts";
-import { APP_NAME, LOGO } from "../logo.ts";
+import { APP_NAME, LOGO, VIOLET } from "../logo.ts";
 import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
 
@@ -44,6 +44,7 @@ function commonHead(title: string): Html {
   return html`<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="${VIOLET}">
 <title>${title} · ${APP_NAME}</title>
 <meta name="application-name" content="${APP_NAME}">
 <meta name="apple-mobile-web-app-title" content="${APP_NAME}">

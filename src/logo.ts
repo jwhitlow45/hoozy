@@ -3,15 +3,21 @@ import { type Html, html } from "./html.ts";
 /** The app's own name: in the header, page titles, alerts, and under its icon on a home screen. */
 export const APP_NAME = "Hoozy";
 
-const BLUE = "#2f5bd3";
+/** Behind the owl everywhere: its tile, the header (--bar in style.css), and the browser's own bar on a phone. */
+export const VIOLET = "#35108a";
 
-/** The owl on its tile. A home screen rounds the corners itself, so its picture needs square ones. */
-function owl(corner: number): Html {
-  return html`<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="${corner}" fill="${BLUE}"/><path d="M5.5 6.4c0-1 1.1-1.6 1.95-1.05L11.3 7.7a15 15 0 0 1 9.4 0l3.85-2.35c.85-.55 1.95.05 1.95 1.05V17.5a10.5 10.5 0 0 1-21 0z" fill="#fff"/><g fill="${BLUE}"><circle cx="11.25" cy="14.75" r="4.5"/><circle cx="20.75" cy="14.75" r="4.5"/></g><g fill="#fff"><circle cx="12" cy="14.25" r="1.7"/><circle cx="20" cy="14.25" r="1.7"/></g><path d="M14.5 19.5h3L16 22.7z" fill="#ffc94d" stroke="#ffc94d" stroke-linejoin="round"/></svg>`;
+/** A shield with ears, points rounded by a hair. The eyes and beak are holes, so whatever is behind the owl shows in them. */
+const OWL = html`<g fill="#ff8126"><path fill-rule="evenodd" d="M5 6.01A0.65 0.65 0 0 1 5.92 5.42L15.73 9.88A0.65 0.65 0 0 0 16.27 9.88L26.08 5.42A0.65 0.65 0 0 1 27 6.01L27 18.2A0.65 0.65 0 0 1 26.77 18.69L16.42 27.63A0.65 0.65 0 0 1 15.58 27.63L5.23 18.69A0.65 0.65 0 0 1 5 18.2zM15.75 17.87A0.3 0.3 0 0 1 16.25 17.87L17.9 20.36A0.3 0.3 0 0 1 17.92 20.66L16.27 23.96A0.3 0.3 0 0 1 15.73 23.96L14.08 20.66A0.3 0.3 0 0 1 14.1 20.36zM6.6 15.5a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0-8.6 0zM16.8 15.5a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0-8.6 0z"/><circle cx="10.9" cy="15.5" r="1.6"/><circle cx="21.1" cy="15.5" r="1.6"/></g>`;
+
+/** The owl alone, for the header. The box is the owl's own outline, so its edge stands on the text line. */
+export const LOGO = html`<svg class="logo" viewBox="5 5.35 22 22.45" aria-hidden="true">${OWL}</svg>`;
+
+function tile(corner: number): Html {
+  return html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="${corner}" fill="${VIOLET}"/>${OWL}</svg>`;
 }
 
-/** In the header, as the favicon, and in the README through docs/icon.svg. `pnpm icon` draws the files again after a change here. */
-export const LOGO = owl(7.5);
+/** The favicon, and the README's icon through docs/icon.svg. `pnpm icon` draws the files again after a change here. */
+export const ICON = tile(2.5);
 
-/** What src/icon.png is drawn from, for a phone's home screen. */
-export const HOME_SCREEN_LOGO = owl(0);
+/** What src/icon.png is drawn from. A home screen rounds the corners itself, so its picture needs square ones. */
+export const HOME_SCREEN_ICON = tile(0);

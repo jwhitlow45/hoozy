@@ -746,14 +746,16 @@ test("a form that comes back with a mistake in it is still refused if something 
   }
 });
 
-test("the icon is the same in the header, the favicon and the README, and there is one for a home screen", async () => {
+test("the owl is in the header, and on its tile as the favicon, the README's icon and a home screen's", async () => {
   const { body } = await request(app.port, { path: "/", headers: cookieFor(app.signIn()) });
+  assert.match(body, /<a class="brand" href="\/"><svg class="logo" [^]*?<\/svg>Hoozy<\/a>/);
+  const [, theme, icon, touch] = body.match(/name="theme-color" content="([^"]+)"[^]*rel="icon" [^>]*href="([^"]+)"[^]*rel="apple-touch-icon" href="([^"]+)"/)!;
+  assert.deepEqual([icon, touch], ["/icon.svg", "/icon.png"]);
   const svg = await request(app.port, { path: "/icon.svg" });
   assert.equal(svg.headers["content-type"], "image/svg+xml");
-  assert.ok(body.includes(`<a class="brand" href="/">${svg.body}Hoozy</a>`));
   assert.equal(readFileSync(new URL("../docs/icon.svg", import.meta.url), "utf8").trim(), svg.body, "run pnpm icon");
   const png = await request(app.port, { path: "/icon.png" });
   assert.deepEqual([png.status, png.headers["content-type"]], [200, "image/png"]);
-  const [, link, touch] = body.match(/rel="icon" [^>]*href="([^"]+)"[^]*rel="apple-touch-icon" href="([^"]+)"/)!;
-  assert.deepEqual([link, touch], ["/icon.svg", "/icon.png"]);
+  const { body: css } = await request(app.port, { path: "/style.css" });
+  assert.ok(css.includes(`--bar: ${theme};`) && svg.body.includes(`fill="${theme}"`), "one violet for the header, the tile and the browser's bar");
 });
