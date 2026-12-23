@@ -209,9 +209,9 @@ try {
   let ada = await find(ADMIN);
   assert.match(await refusal(provider.update(ada, { ...ada, displayname: "Ada A. Admin" }, ada.version)), /only an API key with admin access/);
   assert.match(await refusal(provider.signInLink(ada)), /only an API key with admin access/);
-  await provider.update(ada, { ...ada, groups: ["accounts-admin"] }, ada.version);
+  await provider.update(ada, { ...ada, groups: ["hoozy-admin"] }, ada.version);
   ada = await find(ADMIN);
-  assert.deepEqual(ada.groups, ["accounts-admin"], "their groups need no more than anyone's");
+  assert.deepEqual(ada.groups, ["hoozy-admin"], "their groups need no more than anyone's");
   const withAdminAccess = adapter(SETUP_KEY);
   await withAdminAccess.update(ada, { ...ada, displayname: "Ada A. Admin" }, ada.version);
   assert.equal((await rawUser(ADMIN)).isAdmin, true);
@@ -268,9 +268,9 @@ try {
 
   // -------------------------------------------------- signing in to this app
   const app = `https://localhost:${APP_PORT}`;
-  const client = await setUp<{ createdSecret: { secret: string } }>("POST", "/api/admin/clients", { id: "accounts", name: "Accounts", callbackURLs: [`${app}/auth/callback`], pkceEnabled: true, isGroupRestricted: true });
+  const client = await setUp<{ createdSecret: { secret: string } }>("POST", "/api/admin/clients", { id: "hoozy", name: "Hoozy", callbackURLs: [`${app}/auth/callback`], pkceEnabled: true, isGroupRestricted: true });
   const groupId = async (name: string) => (await setUp<{ data: { id: string; name: string }[] }>("GET", "/api/admin/user-groups")).data.find((group) => group.name === name)!.id;
-  await setUp("PUT", "/api/admin/clients/accounts/allowed-user-groups", { userGroupIds: [await groupId("accounts-admin")] });
+  await setUp("PUT", "/api/admin/clients/hoozy/allowed-user-groups", { userGroupIds: [await groupId("hoozy-admin")] });
   await startApp(APP_PORT, {
     PROVIDER: "pocket-id",
     ADMIN_USER: ADMIN,
@@ -295,11 +295,11 @@ try {
   assert.deepEqual(idTokens.at(-1), { alg: "RS256", amr: ["phr"] });
 
   step("Pocket ID can ask for the passkey at every sign-in");
-  await setUp("PATCH", "/api/admin/clients/accounts", { requiresReauthentication: true });
+  await setUp("PATCH", "/api/admin/clients/hoozy", { requiresReauthentication: true });
   await mine.context.clearCookies({ name: SESSION_COOKIE });
   assert.equal(await openApp(mine.page, app, [/^Continue with passkey/]), "People");
   assert.deepEqual(idTokens.at(-1), { alg: "RS256", amr: ["phr"] });
-  await setUp("PATCH", "/api/admin/clients/accounts", { requiresReauthentication: false });
+  await setUp("PATCH", "/api/admin/clients/hoozy", { requiresReauthentication: false });
 
   step("the admin's only passkey stays, even with admin access");
   ada = await find(ADMIN);
@@ -323,7 +323,7 @@ try {
   await theirs.page.goto(app);
   await theirs.page.getByText("not allowed to access").waitFor();
   guest = await find("guest");
-  await provider.update(guest, { ...guest, groups: [...guest.groups, "accounts-admin"] }, guest.version);
+  await provider.update(guest, { ...guest, groups: [...guest.groups, "hoozy-admin"] }, guest.version);
   // Back at this app, which has rules of its own.
   assert.equal(await openApp(theirs.page, app, [/^Continue to/]), "Can’t sign in");
 

@@ -20,8 +20,8 @@ if (!/^[a-z-]+$/.test(name)) {
   console.error("usage: pnpm live authelia | authentik | keycloak | pocket-id");
   process.exit(1);
 }
-const compose = ["compose", "-p", `sso-accounts-live-${name}`, "-f", new URL(`${name}.compose.yml`, import.meta.url).pathname];
-const dir = mkdtempSync(join(tmpdir(), "sso-accounts-live-"));
+const compose = ["compose", "-p", `hoozy-live-${name}`, "-f", new URL(`${name}.compose.yml`, import.meta.url).pathname];
+const dir = mkdtempSync(join(tmpdir(), "hoozy-live-"));
 const key = join(dir, "key.pem");
 const cert = join(dir, "cert.pem");
 let status = 1;

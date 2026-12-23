@@ -86,7 +86,7 @@ class StandIn {
   }
 
   #token(form: URLSearchParams): Reply {
-    if (form.get("client_id") !== "accounts" || form.get("client_secret") !== SECRET) return no(401, { error: "unauthorized_client", error_description: "Invalid client or Invalid client credentials" });
+    if (form.get("client_id") !== "hoozy" || form.get("client_secret") !== SECRET) return no(401, { error: "unauthorized_client", error_description: "Invalid client or Invalid client credentials" });
     if (form.get("scope") !== "kc-admin-api") return no(400, { error: "invalid_scope" });
     return ok({ access_token: `token-${++this.tokens}`, expires_in: this.expiresIn });
   }
@@ -190,7 +190,7 @@ function withKeycloak(name: string, run: (started: Started) => Promise<void>): v
       res.writeHead(status, { "content-type": "application/json" }).end(body === undefined ? undefined : JSON.stringify(body));
     });
     const logged: string[] = [];
-    const another: Started["another"] = (settings) => new Keycloak({ url: `http://127.0.0.1:${port}`, realm: "home", clientId: "accounts", clientSecret: SECRET, log: (message) => logged.push(message), ...settings });
+    const another: Started["another"] = (settings) => new Keycloak({ url: `http://127.0.0.1:${port}`, realm: "home", clientId: "hoozy", clientSecret: SECRET, log: (message) => logged.push(message), ...settings });
     const provider = another({});
     try {
       await run({ keycloak, provider, logged, another, find: async (username) => (await provider.directory()).people.find((person) => person.username === username)! });

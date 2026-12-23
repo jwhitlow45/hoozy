@@ -6,17 +6,17 @@ Pocket ID has no passwords. People sign in with passkeys, and this page makes a 
 
 ## The client
 
-1. In Pocket ID, open **Groups**, add a group with the **Name** `accounts-admin`, and put yourself in it.
+1. In Pocket ID, open **Groups**, add a group with the **Name** `hoozy-admin`, and put yourself in it.
 2. Open **Clients > Add client**:
-   - **Name:** Accounts
+   - **Name:** Hoozy
    - **Client type:** Confidential
    - **Callback URL:** `https://accounts.example.com/auth/callback`
-   - **Set a custom client ID:** `accounts`
+   - **Set a custom client ID:** `hoozy`
 3. Save the client secret it shows you in a file only you can read. It is shown once.
 4. On the client's **General** tab, turn on **PKCE**. Turn on **Requires re-authentication** as well, and Pocket ID asks for your passkey every time you sign in to this page.
-5. On its **Access** tab, choose **Selected groups** and add `accounts-admin`.
+5. On its **Access** tab, choose **Selected groups** and add `hoozy-admin`.
 
-Pocket ID can only let groups in, not one person, and groups can be edited on this page. So set `ADMIN_GROUP` to `accounts-admin` as well as `ADMIN_USER` to yourself. Then this page knows what the group is for, and won't take you out of it. Whoever you add to it is an admin here too.
+Pocket ID can only let groups in, not one person, and groups can be edited on this page. So set `ADMIN_GROUP` to `hoozy-admin` as well as `ADMIN_USER` to yourself. Then this page knows what the group is for, and won't take you out of it. Whoever you add to it is an admin here too.
 
 People can change their own username in Pocket ID, so set `ADMIN_SUB` too. Open **Users**, then yourself, and choose **Copy user ID** from the menu.
 
@@ -47,7 +47,7 @@ With it this page can change, delete and sign in as everyone who is not an admin
 | `PROVIDER_TOKEN_FILE` | The file with the API key |
 | `ADMIN_USER` | Your username |
 | `ADMIN_SUB` | Your user ID |
-| `ADMIN_GROUP` | `accounts-admin` |
+| `ADMIN_GROUP` | `hoozy-admin` |
 
 Pocket ID signs ID tokens with RS256 unless you picked another algorithm, for the client or with `key-rotate`. If you did, set `OIDC_ID_TOKEN_ALG` to match. ML-DSA doesn't work with this page.
 

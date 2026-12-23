@@ -47,9 +47,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t sso-accounts .
+      - run: docker build -t hoozy .
       # With no settings it must refuse to start, and say which one is missing.
-      - run: docker run --rm --read-only --cap-drop ALL sso-accounts 2>&1 | tee /dev/stderr | grep -q 'is required'
+      - run: docker run --rm --read-only --cap-drop ALL hoozy 2>&1 | tee /dev/stderr | grep -q 'is required'
 
   secrets:
     runs-on: ubuntu-24.04

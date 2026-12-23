@@ -33,8 +33,8 @@ identity_providers:
           - policy: 'two_factor'
             subject: 'user:alex'
     clients:
-      - client_id: 'accounts'
-        client_name: 'Accounts'
+      - client_id: 'hoozy'
+        client_name: 'Hoozy'
         client_secret: '<the digest>'
         authorization_policy: 'admin_only'
         redirect_uris:

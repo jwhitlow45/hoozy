@@ -9,12 +9,12 @@ This blueprint makes everything this page needs: an OpenID Connect client that o
 ```yaml
 version: 1
 metadata:
-  name: Accounts page
+  name: Hoozy
 entries:
   - model: authentik_rbac.role
     id: role
     identifiers:
-      name: Accounts page
+      name: Hoozy
     attrs:
       permissions:
         # People and groups
@@ -43,14 +43,14 @@ entries:
   - model: authentik_core.user
     id: service-account
     identifiers:
-      username: accounts-page
+      username: hoozy
     attrs:
-      name: Accounts page
+      name: Hoozy
       type: service_account
       roles: [!KeyOf role]
   - model: authentik_core.token
     identifiers:
-      identifier: accounts-page
+      identifier: hoozy
     attrs:
       user: !KeyOf service-account
       intent: api
@@ -58,10 +58,10 @@ entries:
   - model: authentik_providers_oauth2.oauth2provider
     id: provider
     identifiers:
-      name: Accounts page
+      name: Hoozy
     attrs:
       client_type: confidential
-      client_id: accounts
+      client_id: hoozy
       grant_types: [authorization_code]
       redirect_uris:
         - matching_mode: strict
@@ -76,9 +76,9 @@ entries:
   - model: authentik_core.application
     id: application
     identifiers:
-      slug: accounts
+      slug: hoozy
     attrs:
-      name: Accounts
+      name: Hoozy
       provider: !KeyOf provider
   - model: authentik_policies.policybinding
     identifiers:
@@ -89,10 +89,10 @@ entries:
 ```
 
 1. In authentik's admin interface, open **Customization > Blueprints**, choose **Import**, and pick the file.
-2. Open **Directory > Tokens and App passwords**, copy the token `accounts-page`, and save it in a file only you can read.
-3. Open **Applications > Providers > Accounts page**, choose **Edit**, copy the client secret, and save it in another such file.
+2. Open **Directory > Tokens and App passwords**, copy the token `hoozy`, and save it in a file only you can read.
+3. Open **Applications > Providers > Hoozy**, choose **Edit**, copy the client secret, and save it in another such file.
 
-With `ADMIN_GROUP`, let that group in as well: open **Applications > Applications > Accounts**, and on **Policy / Group / User Bindings** bind the group.
+With `ADMIN_GROUP`, let that group in as well: open **Applications > Applications > Hoozy**, and on **Policy / Group / User Bindings** bind the group.
 
 **Whoever has this token can take over all of authentik.** They can set anyone's password and remove their second factors, those of authentik's own admins too, and then sign in as them. They can also read the recovery codes people have left. Keep it as safe as an admin's password.
 
@@ -123,7 +123,7 @@ authentik lets people without a second factor sign in to your other apps with on
 | Variable | |
 | --- | --- |
 | `PROVIDER` | `authentik` |
-| `OIDC_ISSUER` | `https://auth.example.com/application/o/accounts/`, with the slash at the end |
+| `OIDC_ISSUER` | `https://auth.example.com/application/o/hoozy/`, with the slash at the end |
 | `OIDC_CLIENT_SECRET_FILE` | The file with the client secret |
 | `PROVIDER_TOKEN_FILE` | The file with the token |
 | `PROVIDER_URL` | Only if the API should be reached another way, such as `http://authentik-server:9000` on the same Docker network |

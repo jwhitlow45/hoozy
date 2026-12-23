@@ -1,4 +1,6 @@
-# SSO Accounts
+<img src="docs/icon.svg" width="72" alt="">
+
+# Hoozy
 
 A small admin page for the people on your self-hosted single sign-on: who they are, what they can open, and how they get in. Made for a household or a small group, and for a phone first.
 
@@ -102,7 +104,7 @@ Taking an app away stops the next sign-in. An app that is checked only at sign-i
 | `ADMIN_GROUP` | | A group whose members are all admins. It can't be an app's group. |
 | `ADMIN_SUB` | | The provider's own ID for the main admin, the `sub` claim, which must match as well. Set it if people can change their own username at your provider. |
 | `OIDC_ISSUER` | | Your provider's issuer, spelled exactly as it spells it, last slash included. Required, https. |
-| `OIDC_CLIENT_ID` | `accounts` | |
+| `OIDC_CLIENT_ID` | `hoozy` | |
 | `OIDC_CLIENT_SECRET_FILE` | | A file with the client's secret. Required. |
 | `OIDC_ID_TOKEN_ALG` | `RS256` | The one algorithm ID tokens may be signed with. |
 | `SECOND_FACTOR_AMR` | `mfa`, or `phr` for Pocket ID | Values of the ID token's `amr` claim that prove a second factor. Any one of them is enough. `unchecked` turns the check off: use it only if your provider can't send the claim, and make it ask for a second factor. |
@@ -130,7 +132,7 @@ This app can send a message for each change, for each time an admin signs in or 
 Put the address in a file and name the file in `ALERTS_URL_FILE`:
 
 - **Slack:** an [incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/).
-- **[ntfy](https://ntfy.sh):** your topic, such as `https://ntfy.example.com/accounts`. On a public server anyone who knows the topic can read it, so make its name long and random, or use a server of your own.
+- **[ntfy](https://ntfy.sh):** your topic, such as `https://ntfy.example.com/hoozy`. On a public server anyone who knows the topic can read it, so make its name long and random, or use a server of your own.
 - **Anything that takes Slack's messages,** such as Mattermost, or Discord with `/slack` after the webhook's address: set `ALERTS_FORMAT` to `slack`.
 
 Then use "Send a test" on the Setup page. A change never waits for its alert, and goes through when the alert doesn't.

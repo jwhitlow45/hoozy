@@ -18,7 +18,7 @@ services:
         printf 'users:\n  # The one who runs this\n  alex:\n    displayname: Alex\n    password: %s\n    email: alex@example.com\n    groups: []\n' "$$digest" > users.yml
         # Compose can't put its own configs in the read-only container this app runs in.
         printf 'only-for-this-throwaway-container' > /shared/client_secret
-        printf 'http://ntfy/accounts' > /shared/alerts_url
+        printf 'http://ntfy/hoozy' > /shared/alerts_url
         printf 'apps:\n  - name: Sonarr\n    icon: tv\n    checked: every-request\n' > /shared/apps.yml
         chown -R 1000:1000 /config /authelia-data /shared /data
         chmod 600 users.yml private.pem /shared/*
@@ -70,9 +70,9 @@ services:
       interval: 1s
       retries: 60
 
-  accounts:
+  hoozy:
     build: ../..
-    image: sso-accounts:live
+    image: hoozy:live
     user: '1000:1000'
     depends_on:
       caddy: { condition: service_healthy }
@@ -83,7 +83,7 @@ services:
       ADMIN_GROUP: admins
       PROVIDER: authelia
       OIDC_ISSUER: https://auth.example.com
-      OIDC_CLIENT_ID: accounts
+      OIDC_CLIENT_ID: hoozy
       OIDC_CLIENT_SECRET_FILE: /shared/client_secret
       ALERTS_URL_FILE: /shared/alerts_url
       APPS_FILE: /shared/apps.yml
@@ -137,7 +137,7 @@ configs:
       }
       accounts.example.com {
         import sso
-        reverse_proxy accounts:3000
+        reverse_proxy hoozy:3000
       }
       sonarr.example.com {
         import sso
@@ -191,8 +191,8 @@ configs:
                 - policy: 'two_factor'
                   subject: [['user:alex'], ['group:admins']]
           clients:
-            - client_id: 'accounts'
-              client_name: 'Accounts'
+            - client_id: 'hoozy'
+              client_name: 'Hoozy'
               client_secret: '$$plaintext$$only-for-this-throwaway-container'
               authorization_policy: 'admin_only'
               redirect_uris:

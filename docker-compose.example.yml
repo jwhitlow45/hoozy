@@ -1,7 +1,7 @@
 services:
-  accounts:
+  hoozy:
     build: .
-    container_name: accounts
+    container_name: hoozy
     # With Authelia, the user that owns users.yml and the database folder.
     user: "1000:1000"
     environment:
@@ -11,7 +11,7 @@ services:
       ADMIN_USER: alex
       # Everyone in this group is an admin too.
       # ADMIN_GROUP: admins
-      OIDC_CLIENT_ID: accounts
+      OIDC_CLIENT_ID: hoozy
       OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
 
       # A message for each change, on Slack or ntfy.
@@ -22,7 +22,7 @@ services:
       OIDC_ISSUER: https://auth.example.com
 
       # PROVIDER: authentik
-      # OIDC_ISSUER: https://auth.example.com/application/o/accounts/
+      # OIDC_ISSUER: https://auth.example.com/application/o/hoozy/
       # PROVIDER_TOKEN_FILE: /run/secrets/provider_token
 
       # PROVIDER: keycloak

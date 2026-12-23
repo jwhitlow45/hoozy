@@ -49,7 +49,7 @@ test("the authorization request asks for a code with PKCE S256, state, nonce and
   const { url, state, nonce } = await login().begin();
   assert.equal(url.origin + url.pathname, `${provider.issuer}/authorize`);
   assert.equal(url.searchParams.get("response_type"), "code");
-  assert.equal(url.searchParams.get("client_id"), "accounts");
+  assert.equal(url.searchParams.get("client_id"), "hoozy");
   assert.equal(url.searchParams.get("redirect_uri"), `${ORIGIN}/auth/callback`);
   assert.equal(url.searchParams.get("scope"), SCOPES);
   assert.equal(SCOPES, "openid profile");
@@ -136,7 +136,7 @@ test("a wrong client secret is refused by the provider", async () => {
 
 test("plain http is allowed only for a loopback test issuer", () => {
   const remote = new OidcLogin(
-    { issuer: "http://auth.example.com", clientId: "accounts", clientSecret: "x", redirectUri: `${ORIGIN}/auth/callback`, algorithm: "RS256", secondFactorAmr: ["mfa"] },
+    { issuer: "http://auth.example.com", clientId: "hoozy", clientSecret: "x", redirectUri: `${ORIGIN}/auth/callback`, algorithm: "RS256", secondFactorAmr: ["mfa"] },
     { allowLoopbackHttp: true },
   );
   return assert.rejects(remote.begin(), /https|HTTP|protocol/i);

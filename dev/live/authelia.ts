@@ -10,11 +10,11 @@ import { type BrowserContext, chromium, type Locator, type Page } from "playwrig
  */
 
 const HTTPS = "127.0.0.1:21441";
-const ALERTS = "http://127.0.0.1:21442/accounts/json?poll=1";
+const ALERTS = "http://127.0.0.1:21442/hoozy/json?poll=1";
 const APP = "https://accounts.example.com";
 const AUTH = "https://auth.example.com";
 const SONARR = "https://sonarr.example.com";
-const PROJECT = "sso-accounts-live-authelia";
+const PROJECT = "hoozy-live-authelia";
 const PASSWORD = "correct horse battery";
 
 const step = (text: string) => console.log(`- ${text}`);
@@ -209,7 +209,7 @@ try {
   assert.ok(!alerts.includes(temporary));
 
   step("nothing went wrong in the app's log");
-  assert.equal(execFileSync("docker", ["compose", "-p", PROJECT, "logs", "--no-log-prefix", "accounts"], { encoding: "utf8" }).trim(), `listening on 0.0.0.0:3000 for ${APP}`);
+  assert.equal(execFileSync("docker", ["compose", "-p", PROJECT, "logs", "--no-log-prefix", "hoozy"], { encoding: "utf8" }).trim(), `listening on 0.0.0.0:3000 for ${APP}`);
 } catch (error) {
   for (const context of browser.contexts()) for (const page of context.pages()) console.error(page.url(), (await page.locator("body").innerText()).slice(0, 800));
   throw error;

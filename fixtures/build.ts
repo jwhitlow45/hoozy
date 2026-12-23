@@ -106,7 +106,7 @@ export function addPersonRecords(path: string, username: string, identifier: str
 
 /** A fresh folder with the fixture users file, a database and a notification. */
 export function makeFixtureDir(options: { samples?: boolean; now?: Date; version?: number } = {}): FixtureDir {
-  const dir = mkdtempSync(join(tmpdir(), "sso-accounts-"));
+  const dir = mkdtempSync(join(tmpdir(), "hoozy-"));
   const fixture: FixtureDir = {
     dir,
     usersFile: join(dir, "users.yml"),

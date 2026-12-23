@@ -133,7 +133,7 @@ async function addAuthenticatorApp(device: Device): Promise<void> {
 
 /** Changes authentik's database, for what only a paid authentik does by itself. */
 function sql(statement: string): void {
-  execFileSync("docker", ["exec", "sso-accounts-live-authentik-postgresql-1", "psql", "-U", "authentik", "-v", "ON_ERROR_STOP=1", "-c", statement], { stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync("docker", ["exec", "hoozy-live-authentik-postgresql-1", "psql", "-U", "authentik", "-v", "ON_ERROR_STOP=1", "-c", statement], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
 /** The code an authenticator app shows now for a base32 secret (RFC 6238). */
@@ -170,16 +170,16 @@ try {
 
   const blueprint = /```yaml\n(.*?)```/s.exec(readFileSync(new URL("../../docs/authentik.md", import.meta.url), "utf8"))![1]!;
   const upload = new FormData();
-  upload.set("file", new Blob([blueprint.replace("https://accounts.example.com", APP)]), "accounts.yaml");
+  upload.set("file", new Blob([blueprint.replace("https://accounts.example.com", APP)]), "hoozy.yaml");
   const imported = await setup<{ success: boolean; imported: boolean; logs: { log_level: string; event: string }[] }>("POST", "/managed/blueprints/import/", upload);
   assert.ok(imported.success && imported.imported, JSON.stringify(imported.logs.filter((line) => line.log_level !== "info")));
-  const { key } = await setup<{ key: string }>("GET", "/core/tokens/accounts-page/view_key/");
-  const { results: [client] } = await setup<{ results: { client_secret: string }[] }>("GET", "/providers/oauth2/?name=Accounts%20page");
+  const { key } = await setup<{ key: string }>("GET", "/core/tokens/hoozy/view_key/");
+  const { results: [client] } = await setup<{ results: { client_secret: string }[] }>("GET", "/providers/oauth2/?name=Hoozy");
 
   const { provider } = await startApp(APP_PORT, {
     PROVIDER: "authentik",
     PROVIDER_TOKEN_FILE: secretFile("token", key),
-    OIDC_ISSUER: `${AUTHENTIK}/application/o/accounts/`,
+    OIDC_ISSUER: `${AUTHENTIK}/application/o/hoozy/`,
     OIDC_CLIENT_SECRET_FILE: secretFile("client-secret", client!.client_secret),
     ADMIN_USER: ADMIN,
   });
@@ -287,7 +287,7 @@ try {
   assert.deepEqual(names.filter((name) => !name.startsWith("many-")).sort(), ["akadmin", ADMIN, "sam"], "no service accounts");
   assert.equal(new Set(names).size, 103);
 
-  const { results: [role] } = await setup<{ results: { pk: string }[] }>("GET", "/rbac/roles/?name=Accounts%20page");
+  const { results: [role] } = await setup<{ results: { pk: string }[] }>("GET", "/rbac/roles/?name=Hoozy");
   await setup("PATCH", `/rbac/permissions/assigned_by_roles/${role!.pk}/unassign/`, { permissions: ["authentik_events.view_event", "authentik_stages_authenticator_totp.view_totpdevice"] });
   const less = await provider.details(await find(ADMIN));
   assert.deepEqual([less.signIns, less.factors], [undefined, undefined], "what the token may not read is unknown, not empty");

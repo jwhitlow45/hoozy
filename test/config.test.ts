@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { ConfigError, loadConfig } from "../src/config.ts";
 
 function secretFile(contents: string): string {
-  const path = join(mkdtempSync(join(tmpdir(), "accounts-config-")), "secret");
+  const path = join(mkdtempSync(join(tmpdir(), "hoozy-config-")), "secret");
   writeFileSync(path, contents);
   return path;
 }
@@ -35,7 +35,7 @@ test("a complete environment loads, with defaults for the rest", () => {
   assert.equal(config.adminSub, undefined);
   assert.equal(config.port, 3000);
   assert.equal(config.host, "0.0.0.0");
-  assert.equal(config.oidcClientId, "accounts");
+  assert.equal(config.oidcClientId, "hoozy");
   assert.deepEqual(config.provider, { kind: "authelia", usersFile: "/config/users.yml", database: "/authelia-data/db.sqlite3", notificationFile: "/authelia-data/notification.txt" });
   assert.equal(config.appsFile, "/config/apps.yml");
   assert.equal(config.oidcAlgorithm, "RS256");
@@ -51,7 +51,7 @@ test("origins must be https", () => {
 
 test("an origin with a path is refused, and a trailing slash is dropped", () => {
   refused({ PUBLIC_ORIGIN: "https://accounts.example.com/admin" }, /PUBLIC_ORIGIN must be an origin, with no path/);
-  assert.equal(loadConfig(env({ OIDC_ISSUER: "https://auth.example.com/application/o/accounts/" })).oidcIssuer, "https://auth.example.com/application/o/accounts/", "an issuer can have a path, and keeps its last slash");
+  assert.equal(loadConfig(env({ OIDC_ISSUER: "https://auth.example.com/application/o/hoozy/" })).oidcIssuer, "https://auth.example.com/application/o/hoozy/", "an issuer can have a path, and keeps its last slash");
   refused({ PUBLIC_ORIGIN: "https://accounts.example.com?x=1" }, /must be a plain address/);
   assert.equal(loadConfig(env({ PUBLIC_ORIGIN: "https://accounts.example.com/" })).publicOrigin, "https://accounts.example.com");
 });
@@ -87,12 +87,12 @@ test("the provider must be a known one, and each kind reads its own settings", (
     refused({ PROVIDER: kind }, /PROVIDER_TOKEN_FILE is required/);
   }
   const keycloak = { PROVIDER: "keycloak", OIDC_ISSUER: "https://auth.example.com/realms/home" };
-  assert.deepEqual(loadConfig(env({ ...keycloak, PROVIDER_URL: "http://keycloak:8080/" })).provider, { kind: "keycloak", url: "http://keycloak:8080", realm: "home", clientId: "accounts", clientSecret: "a-client-secret" });
+  assert.deepEqual(loadConfig(env({ ...keycloak, PROVIDER_URL: "http://keycloak:8080/" })).provider, { kind: "keycloak", url: "http://keycloak:8080", realm: "home", clientId: "hoozy", clientSecret: "a-client-secret" });
   for (const [issuer, url] of [["https://auth.example.com/realms/home", "https://auth.example.com"], ["https://example.com/auth/realms/home/", "https://example.com/auth"]]) {
     const { provider } = loadConfig(env({ ...keycloak, OIDC_ISSUER: issuer! }));
     assert.equal(provider.kind === "keycloak" && provider.url, url);
   }
-  const { provider } = loadConfig(env({ PROVIDER: "authentik", PROVIDER_TOKEN_FILE: token, OIDC_ISSUER: "https://auth.example.com/application/o/accounts/" }));
+  const { provider } = loadConfig(env({ PROVIDER: "authentik", PROVIDER_TOKEN_FILE: token, OIDC_ISSUER: "https://auth.example.com/application/o/hoozy/" }));
   assert.equal(provider.kind === "authentik" && provider.url, "https://auth.example.com");
   refused({ PROVIDER: "keycloak" }, /OIDC_ISSUER must end in \/realms\//);
 });

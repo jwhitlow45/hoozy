@@ -25,7 +25,7 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable pnpm
-RUN --mount=type=cache,id=accounts-pnpm-store,target=/pnpm/store,sharing=locked \
+RUN --mount=type=cache,id=hoozy-pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm install --prod --frozen-lockfile --store-dir /pnpm/store \
  && rm -f node_modules/.modules.yaml node_modules/.pnpm-workspace-state-v1.json
 

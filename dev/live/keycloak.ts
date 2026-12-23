@@ -168,7 +168,7 @@ try {
   const { id: admins } = await setUp("POST", "/groups", { name: "admins" });
   await setUp("POST", `/groups/${admins}/role-mappings/clients/${management}`, [realmAdmin]);
 
-  const credential = await addClient("accounts");
+  const credential = await addClient("hoozy");
   const logged: string[] = [];
   const adapter = (settings: { clientId: string; clientSecret: string }) => new Keycloak({ url: API, realm: "home", ...settings, log: (message) => logged.push(message) });
   const provider = adapter(credential);
@@ -383,7 +383,7 @@ try {
   assert.deepEqual(factors.map(({ kind, name }) => [kind, name]), [["passkey", "Laptop"]]);
   await assert.rejects(provider.removeFactor(admin, factors[0]!.id, true), LockoutError);
   await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
-  assert.deepEqual([signIns[0]?.method, signIns[0]?.successful, signIns[0]?.ip], ["Sign\u2011in to accounts", true, "203.0.113.7"]);
+  assert.deepEqual([signIns[0]?.method, signIns[0]?.successful, signIns[0]?.ip], ["Sign\u2011in to hoozy", true, "203.0.113.7"]);
   assert.ok(Math.abs(Date.now() - signIns[0]!.time!.getTime()) < 60_000);
   assert.deepEqual((await provider.signIns(admin, 1))?.signIns.slice(0, signIns.length), signIns);
   assert.deepEqual(await provider.signIns(admin, 9), { signIns: [], more: false });

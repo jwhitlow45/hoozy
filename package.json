@@ -1,5 +1,5 @@
 {
-  "name": "sso-accounts",
+  "name": "hoozy",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,6 +11,7 @@
     "dev": "NODE_ENV=test node dev/main.ts",
     "live": "node dev/live/run.ts",
     "screenshots": "NODE_ENV=test PLAYWRIGHT_BROWSERS_PATH=0 node dev/screenshots.ts",
+    "icon": "PLAYWRIGHT_BROWSERS_PATH=0 node dev/icon.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p dev/tsconfig.json",
     "test": "NODE_ENV=test node --test \"test/**/*.test.ts\""
   },

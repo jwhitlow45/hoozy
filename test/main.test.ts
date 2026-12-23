@@ -8,7 +8,7 @@ import { test } from "node:test";
 /** Settings the entry point refuses to start with. */
 
 function start(env: Record<string, string>): { status: number | null; stderr: string } {
-  const dir = mkdtempSync(join(tmpdir(), "sso-accounts-main-"));
+  const dir = mkdtempSync(join(tmpdir(), "hoozy-main-"));
   const secret = join(dir, "secret");
   const appsFile = join(dir, "apps.yml");
   writeFileSync(secret, "a-client-secret");

@@ -168,7 +168,7 @@ export function loadConfig(env: Env = process.env): Config {
 
   const amr = optional(env, "SECOND_FACTOR_AMR")?.split(/[\s,]+/).filter(Boolean);
   const oidcIssuer = issuer("OIDC_ISSUER", required(env, "OIDC_ISSUER"));
-  const oidcClientId = optional(env, "OIDC_CLIENT_ID") ?? "accounts";
+  const oidcClientId = optional(env, "OIDC_CLIENT_ID") ?? "hoozy";
   const oidcClientSecret = secret(env, "OIDC_CLIENT_SECRET_FILE");
 
   return {

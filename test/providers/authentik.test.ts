@@ -184,7 +184,7 @@ function withAuthentik(name: string, run: (started: Started) => Promise<void>): 
   test(name, async () => {
     const authentik = new StandIn();
     authentik.addUser("alex", { name: "Alex", email: "alex@example.com", groups: [authentik.addGroup("authentik Admins", true)] });
-    authentik.addUser("accounts-page", { type: "service_account" });
+    authentik.addUser("hoozy", { type: "service_account" });
     authentik.addUser("ak-outpost-1", { type: "internal_service_account" });
     const { server, port } = await listen(async (req, res) => {
       const { status, body } = await authentik.answer(req);
@@ -252,7 +252,7 @@ withAuthentik("an update sends only what changed", async ({ authentik, provider,
 });
 
 withAuthentik("a service account can't be changed, even by its ID", async ({ authentik, provider, find }) => {
-  const { pk } = authentik.users.find((user) => user.username === "accounts-page")!;
+  const { pk } = authentik.users.find((user) => user.username === "hoozy")!;
   const alex = await find("alex");
   await assert.rejects(provider.setPassword({ ...alex, id: String(pk) }, PASSWORD, false, alex.version), ConflictError);
   await assert.rejects(provider.setPassword({ ...alex, id: "../groups" }, PASSWORD, false, alex.version), ConflictError);

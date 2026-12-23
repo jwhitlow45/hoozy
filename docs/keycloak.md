@@ -7,7 +7,7 @@ Works with Keycloak 26.8, from 26.8.2 on, through its admin API. Use a realm of 
 This page signs you in with a client, and uses the same client and secret for the API.
 
 1. In your realm, open **Clients > Create client**:
-   - **Client ID:** `accounts`
+   - **Client ID:** `hoozy`
    - **Client authentication:** On
    - **Authentication flow:** only **Standard flow** and **Service account roles**
    - **PKCE Method:** S256
@@ -15,7 +15,7 @@ This page signs you in with a client, and uses the same client and secret for th
 2. Copy the secret from the **Credentials** tab into a file only you can read.
 3. On the **Service account roles** tab, assign two client roles of `realm-management`: `manage-users` and `view-events`.
 4. On the **Client scopes** tab, add `kc-admin-api` as **Optional**. Without it Keycloak refuses this page's requests.
-5. Still there, open `accounts-dedicated`:
+5. Still there, open `hoozy-dedicated`:
    - **Scope:** turn off **Full scope allowed**, and assign the same two roles.
    - **Mappers:** add a mapper **By configuration**, of the type **Authentication Method Reference (AMR)**, and leave **Add to ID token** on.
 

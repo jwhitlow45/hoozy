@@ -5,14 +5,14 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
  * which is fine for a few admins and means no session ever reaches a disk.
  */
 
-export const SESSION_COOKIE = "__Host-accounts";
+export const SESSION_COOKIE = "__Host-hoozy";
 /**
  * The sign-in round trip has its own cookie, SameSite=Lax rather than Strict.
  * The trip back from the provider is a top-level navigation that may have started
  * on another site (a link in a chat app), and a Strict cookie would not come
  * back with it, so the state, nonce and PKCE verifier would be lost.
  */
-export const LOGIN_COOKIE = "__Host-accounts-login";
+export const LOGIN_COOKIE = "__Host-hoozy-login";
 
 export const IDLE_MS = 15 * 60 * 1000;
 export const ABSOLUTE_MS = 8 * 60 * 60 * 1000;

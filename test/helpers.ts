@@ -129,6 +129,7 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
     ...(options.now && { now: () => new Date(options.now!()) }),
     sessions,
     stylesheet: readFileSync(new URL("../src/style.css", import.meta.url)),
+    homeScreenIcon: readFileSync(new URL("../src/icon.png", import.meta.url)),
     log: () => {},
   });
   const { server, port } = await listen(app.handle);
@@ -190,7 +191,7 @@ export interface MockScenario {
  * token endpoint that checks Basic auth and PKCE, and userinfo.
  */
 export class MockProvider {
-  readonly clientId = "accounts";
+  readonly clientId = "hoozy";
   readonly clientSecret = "mock client secret";
   readonly key = generateKeyPairSync("rsa", { modulusLength: 2048 });
   readonly otherKey = generateKeyPairSync("rsa", { modulusLength: 2048 });
