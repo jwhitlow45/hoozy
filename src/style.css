@@ -46,9 +46,7 @@
   --chevron: 0.5rem;
   --h1-leading: 1.25;
   --tap: 2.75rem; /* 44px: the smallest comfortable target for a thumb. */
-  --radius: 0.75rem;
-  --radius-control: 0.625rem;
-  --radius-pill: 1rem;
+  --radius: 0.1875rem; /* On everything with an edge, a card and a button alike. */
   --label-width: 6.5rem; /* The widest label in a details list, "Username", with room to spare. */
 
   --text-small: 0.875rem;
@@ -67,48 +65,51 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ground: #f4f5f7;
+  /* The header is the same violet in both schemes, so nothing in it changes color. */
+  --bar: #35108a;
+  --on-bar: #ffffff;
+  --bar-muted: #cbbaf2;
+  --bar-mark: #ff8126;
+
+  --ground: #f3f0fa;
   --surface: #ffffff;
-  --sunken: #eceef2;
+  --field: #ffffff;
+  --sunken: #e7e1f3;
   /* A code block's fill, set off from the card around it. */
-  --fill: #eceef2;
-  --line: #e0e3e8;
-  --line-strong: #c3c8d1;
+  --fill: #e7e1f3;
+  --line: #d3cae5;
+  --line-strong: #8c80a8;
   /* A field's or radio's edge: at least 3:1 against both the card and the field's own fill. */
-  --field-line: #828894;
-  --text: #191c21;
-  --muted: #5b6270;
-  --accent: #2f5bd3;
+  --field-line: #74688f;
+  --text: #150a2b;
+  --muted: #554a6b;
+  --accent: #5a1fd1;
   --on-accent: #ffffff;
-  --accent-wash: #e7edfc;
-  --danger: #b4261e;
-  --danger-wash: #fcebea;
-  --good: #1d7238;
-  --good-wash: #e6f4ea;
-  --warn: #8a5300;
-  --warn-wash: #fdf1dc;
+  --danger: #b3181a;
+  /* The last press before something is gone. Red text on dark is light, and a fill that light looks harmless. */
+  --danger-fill: #b3181a;
+  --good: #156532;
+  --warn: #7a4700;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #0f1115;
-    --surface: #181b21;
-    --sunken: #21252d;
-    --fill: #333944;
-    --line: #2a2f38;
-    --line-strong: #434a57;
-    --field-line: #666e7c;
-    --text: #eceef2;
-    --muted: #a2a9b6;
-    --accent: #93b1ff;
-    --on-accent: #0f1115;
-    --accent-wash: #1d2742;
-    --danger: #ff8f86;
-    --danger-wash: #3b1e1c;
-    --good: #74d192;
-    --good-wash: #16301f;
-    --warn: #f3c46e;
-    --warn-wash: #352a12;
+    --ground: #0c0716;
+    --surface: #160f26;
+    --field: #0c0716;
+    --sunken: #231938;
+    --fill: #2f234a;
+    --line: #33284c;
+    --line-strong: #6b5c8c;
+    --field-line: #8a7bab;
+    --text: #f2f4f7;
+    --muted: #a5adba;
+    --accent: #ff8126;
+    --on-accent: #1c0a00;
+    --danger: #ff6482;
+    --danger-fill: #cf1f3a;
+    --good: #4fc878;
+    --warn: #f3d63c;
   }
 }
 
@@ -230,13 +231,13 @@ h1 {
   font-size: var(--h1-size);
   line-height: var(--h1-leading);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 h2 {
   font-size: var(--text-h2);
   line-height: 1.3;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 a {
@@ -258,8 +259,8 @@ a {
 }
 
 .bar {
-  background: var(--surface);
-  border-bottom: var(--border) solid var(--line);
+  background: var(--bar);
+  color: var(--on-bar);
 }
 
 /* The header's text sits on the page's text lines, --card-inset inside the column. */
@@ -278,15 +279,18 @@ a {
   align-items: center;
   min-height: var(--tap);
   column-gap: var(--space-2);
-  color: var(--text);
+  color: inherit;
   font-weight: 700;
   text-decoration: none;
 }
 
 .logo {
   flex: none;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.5rem;
+}
+
+.bar :focus-visible {
+  outline-color: var(--on-bar);
 }
 
 /*
@@ -307,19 +311,19 @@ a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
-  color: var(--muted);
+  color: var(--bar-muted);
   font-weight: 600;
   text-decoration: none;
 }
 
 .nav a[aria-current] {
-  color: var(--text);
-  box-shadow: inset 0 -2px var(--accent);
+  color: inherit;
+  box-shadow: inset 0 -3px var(--bar-mark);
 }
 
 @media (hover: hover) {
   .nav a:hover {
-    color: var(--text);
+    color: inherit;
   }
 }
 
@@ -346,8 +350,15 @@ a {
   margin-inline: auto calc(-1 * var(--control-inset));
 }
 
-.bar-end .button {
+.bar-end .button.quiet {
   white-space: nowrap;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .bar-end .button:hover {
+    background: color-mix(in srgb, var(--on-bar) 14%, transparent);
+  }
 }
 
 .page {
@@ -563,7 +574,7 @@ a {
   max-width: 100%;
   padding-inline: calc(var(--space-2) - var(--border)) calc(var(--control-inset) - var(--border));
   border: var(--border) solid var(--line-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   font-size: var(--text-small);
   line-height: 1.5rem;
 }
@@ -593,17 +604,16 @@ a {
   align-items: center;
   max-width: 100%;
   padding: 0 var(--control-inset);
-  border-radius: var(--radius-control);
-  background: var(--accent-wash);
+  border-radius: var(--radius);
+  background: var(--text);
   font-size: var(--text-small);
   line-height: 1.5;
-  color: var(--accent);
+  color: var(--surface);
   font-weight: 600;
 }
 
 .badge.warn {
-  background: var(--warn-wash);
-  color: var(--warn);
+  background: var(--warn);
 }
 
 /*
@@ -637,7 +647,7 @@ a {
 .secret {
   font-size: var(--text-secret);
   padding: var(--space-3) var(--control-inset);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius);
   background: var(--fill);
 }
 
@@ -655,23 +665,18 @@ a {
   padding: calc(var(--space-3) - var(--border)) calc(var(--card-inset) - var(--border));
   border: var(--border) solid;
   border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .notice.good {
-  background: var(--good-wash);
-  border-color: color-mix(in srgb, var(--good) 35%, transparent);
   color: var(--good);
 }
 
 .notice.error {
-  background: var(--danger-wash);
-  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
   color: var(--danger);
 }
 
 .notice.warn {
-  background: var(--warn-wash);
-  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
   color: var(--warn);
 }
 
@@ -746,7 +751,7 @@ a {
 }
 
 .row-name {
-  font-weight: 650;
+  font-weight: 700;
 }
 
 @media (hover: hover) {
@@ -802,8 +807,8 @@ input[type="date"] {
   min-height: var(--tap);
   padding: var(--space-2) calc(var(--control-inset) - var(--border));
   border: var(--border) solid var(--field-line);
-  border-radius: var(--radius-control);
-  background: var(--ground);
+  border-radius: var(--radius);
+  background: var(--field);
   color: var(--text);
   /* 1rem keeps iOS from zooming the page when the field takes focus. */
   font: inherit;
@@ -905,10 +910,10 @@ input[type="radio"] {
   font: inherit;
   border: 2px solid var(--field-line);
   border-radius: 50%;
-  background: var(--ground);
+  background: var(--field);
 }
 
-/* A checkbox is drawn here for the same reason, as a rounded square that fills in with a tick. */
+/* A checkbox is drawn here for the same reason, as a square that fills in with a tick. */
 input[type="checkbox"] {
   appearance: none;
   display: grid;
@@ -919,8 +924,8 @@ input[type="checkbox"] {
   margin: calc((1lh - 1.25rem) / 2) 0 0;
   font: inherit;
   border: 2px solid var(--field-line);
-  border-radius: 0.3125rem;
-  background: var(--ground);
+  border-radius: 0.125rem;
+  background: var(--field);
 }
 
 input[type="checkbox"]:checked {
@@ -940,7 +945,7 @@ input[type="checkbox"]:checked::before {
 input[type="radio"]:checked {
   border-color: var(--accent);
   background: var(--accent);
-  box-shadow: inset 0 0 0 0.1875rem var(--ground);
+  box-shadow: inset 0 0 0 0.1875rem var(--field);
 }
 
 @media (forced-colors: active) {
@@ -960,8 +965,8 @@ input[type="radio"]:checked {
   position: relative;
   min-width: 0;
   border: var(--border) solid var(--field-line);
-  border-radius: var(--radius-control);
-  background: var(--ground);
+  border-radius: var(--radius);
+  background: var(--field);
 }
 
 .picker summary {
@@ -970,7 +975,7 @@ input[type="radio"]:checked {
   gap: var(--space-3);
   min-height: var(--tap);
   padding-inline: calc(var(--control-inset) - var(--border));
-  border-radius: calc(var(--radius-control) - var(--border));
+  border-radius: calc(var(--radius) - var(--border));
   list-style: none;
   cursor: pointer;
 }
@@ -1084,8 +1089,8 @@ input[type="radio"]:checked {
 /* So a row lit up at the foot of the list follows the field's round corners. */
 .picker:has(> details[open]) .options:last-child {
   overflow: clip;
-  border-end-start-radius: calc(var(--radius-control) - var(--border));
-  border-end-end-radius: calc(var(--radius-control) - var(--border));
+  border-end-start-radius: calc(var(--radius) - var(--border));
+  border-end-end-radius: calc(var(--radius) - var(--border));
 }
 
 /* A place to name a new group, at the foot of the open list. Closed, it stays only while something is typed in it, since that is sent too. */
@@ -1153,8 +1158,8 @@ form:has(#mode-typed:checked) .typed {
  * - danger: removes something or takes a protection away. Remove passkey,
  *   Remove authenticator, Delete person. Each goes through a confirm page
  *   first.
- * - danger confirm: the final press on a confirm page, filled with a wash
- *   so it reads as the armed step. Making a temporary password ends in one
+ * - danger confirm: the final press on a confirm page, filled so it reads
+ *   as the armed step. Making a temporary password ends in one
  *   too, because the current password stops working.
  * - small: a button inside a card, beside what it acts on. Same tap height.
  * - a link with an arrow (.back, .go): goes to another page and does
@@ -1169,7 +1174,7 @@ form:has(#mode-typed:checked) .typed {
   max-width: 100%;
   padding: var(--space-2) calc(var(--control-inset) - var(--border));
   border: var(--border) solid var(--line-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -1218,8 +1223,9 @@ form:has(#mode-typed:checked) .typed {
 }
 
 .button.danger.confirm {
-  border-color: var(--danger);
-  background: var(--danger-wash);
+  border-color: var(--danger-fill);
+  background: var(--danger-fill);
+  color: #ffffff;
 }
 
 @media (hover: hover) {
@@ -1233,6 +1239,7 @@ form:has(#mode-typed:checked) .typed {
   }
 
   .button.danger.confirm:hover {
-    background: color-mix(in srgb, var(--danger) 18%, var(--surface));
+    background: var(--danger-fill);
+    filter: brightness(1.08);
   }
 }

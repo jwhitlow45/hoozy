@@ -6,7 +6,7 @@ import { type Html, html } from "./html.ts";
  * that already says what it is.
  */
 function icon(shapes: Html): Html {
-  return html`<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
+  return html`<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" aria-hidden="true">${shapes}</svg>`;
 }
 
 export const ICONS = {
