@@ -302,7 +302,7 @@ function measure(): Measured {
     else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
     const shared = matchMedia("(20rem <= width < 30rem)").matches;
     if (shared) on("right line: header links", box(line.at(-1)!).right, right, line.at(-1));
-    const space = shared ? box(line[1]!).left - box(line[0]!).right : matchMedia("(width >= 40rem)").matches ? S3 : S5;
+    const space = shared && line.length > 1 ? box(line[1]!).left - box(line[0]!).right : matchMedia("(width >= 40rem)").matches ? S3 : S5;
     if (space < S2) problems.push(`header links are only ${round(space)} apart`);
     for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, space, line[j]);
   }
@@ -608,6 +608,7 @@ function measure(): Measured {
   for (const el of document.querySelectorAll<HTMLElement>("a, button, input:not([type=hidden]), .choice, .picker, .picker > details[open] > summary, .picker:has(> details[open]) .option")) {
     if (!shown(el) || el.matches("input[type=radio], input[type=checkbox]")) continue;
     if (box(el).height < 43.5) problems.push(`${describe(el)} is ${round(box(el).height)} tall`);
+    if (el.matches(".button") && box(el).width < 43.5) problems.push(`${el.getAttribute("aria-label") ?? describe(el)} is ${round(box(el).width)} wide`);
   }
   for (const el of document.querySelectorAll<HTMLElement>("h1, h2, p, dd, dt, li, span, a, button, label, time")) {
     // Hidden on purpose, for screen readers alone.

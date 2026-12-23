@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { APPS } from "../fixtures/build.ts";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
@@ -27,6 +27,20 @@ test("a sound setup has nothing to fix", async () => {
     }
     assert.ok(found["Worth a look"]?.some((line) => /^Robin has no second factor Authelia asks for one when an app needs it\./.test(line)), String(found["Worth a look"]));
     assert.ok(found["Worth a look"]?.some((line) => line.startsWith("Alerts are off")));
+  } finally {
+    await own.close();
+  }
+});
+
+test("one-time codes show here once Authelia has made the file for them, even an empty one", async () => {
+  const own = await startApp();
+  try {
+    writeFileSync(own.fixture.notificationFile, "");
+    assert.ok((await cards(own)).Working?.includes("One\u2011time codes show here"));
+    rmSync(own.fixture.notificationFile);
+    const found = await cards(own);
+    assert.ok(!found.Working?.includes("One\u2011time codes show here"));
+    assert.ok(found["Worth a look"]?.some((line) => line.startsWith("One\u2011time codes don’t show here")), String(found["Worth a look"]));
   } finally {
     await own.close();
   }

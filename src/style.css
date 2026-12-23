@@ -405,14 +405,19 @@ summary {
 }
 
 /*
- * A quiet button's label sits inside its padding. At the end of the bar its
- * form is pulled out by that inset, so the label, not the invisible box,
- * meets the right text line like everything else. When very large text
+ * A quiet button's label sits inside its padding. At the end of the bar the
+ * box around them is pulled out by that inset, so the label, not the invisible
+ * box, meets the right text line like everything else. When very large text
  * pushes it onto a line of its own, it stays at the right.
  */
 .bar-end {
   display: flex;
   margin-inline: auto calc(-1 * var(--control-inset));
+}
+
+/* An icon alone is narrower than a thumb. */
+.bar-end > a {
+  min-width: var(--tap);
 }
 
 .bar-end .button.quiet {
