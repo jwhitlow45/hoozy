@@ -279,7 +279,7 @@ test("someone is added with the groups that were picked and no others", async ()
 
 test("adding is refused in words", async () => {
   await assert.rejects(provider.add({ ...guest, username: "boss", email: "boss@example.com" }), TakenError);
-  await assert.rejects(provider.add({ ...guest, email: "boss@example.com" }), /Someone else already has that email address/);
+  await assert.rejects(provider.add({ ...guest, email: "boss@example.com" }), /Someone else has that email/);
   await assert.rejects(provider.add({ ...guest, groups: ["x"] }), /at least 2 characters/);
   settings.requireUserEmail = "true";
   await assert.rejects(provider.add(guest), /wants an email address for everyone/);
@@ -356,7 +356,7 @@ test("Pocket ID's own admins need a key with admin access, and the page says so"
   await assert.rejects(provider.signInLink(boss), /only an API key with admin access/);
   delete refusals[`PATCH /api/admin/users/${boss.id}`];
   users.push(user("guest"));
-  await assert.rejects(provider.update(boss, { ...boss, email: "guest@example.com" }, boss.version), /already has that email address\.$/, "and not when that isn't why");
+  await assert.rejects(provider.update(boss, { ...boss, email: "guest@example.com" }, boss.version), /has that email\.$/, "and not when that isn't why");
 });
 
 test("a sign-in link is at the address browsers use, for an hour, and only for someone it would let in", async () => {

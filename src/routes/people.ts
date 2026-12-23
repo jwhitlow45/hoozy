@@ -3,7 +3,7 @@ import { leavesAdmins, mustKeep, refuseLockout } from "../guard.ts";
 import { HttpError, sendHtml } from "../http.ts";
 import { CONFLICT, type Ctx, type Kit, type Route, router } from "../kit.ts";
 import { temporaryPassword } from "../passwords.ts";
-import { type Ban, ConflictError, type Directory, type NewPerson, type Outcome, type Person, ProviderError, TakenError } from "../provider.ts";
+import { type Ban, ConflictError, type Directory, EmailTakenError, type NewPerson, type Outcome, type Person, ProviderError, TakenError } from "../provider.ts";
 import { cleanQuery, search } from "../search.ts";
 import * as check from "../validate.ts";
 import { type Confirm, confirmPage, type FieldErrors, personPath } from "../views/page.ts";
@@ -117,7 +117,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       if (error instanceof ConflictError) return show(409, { form: CONFLICT });
       if (error instanceof ProviderError) {
         if (error.log) log(error.log);
-        return show(503, { form: error.message });
+        return error instanceof EmailTakenError ? show(422, { email: error.message }) : show(503, { form: error.message });
       }
       throw error;
     }
@@ -203,6 +203,10 @@ export function peopleRoutes(kit: Kit): Route[] {
           if (field(ctx, "version") !== person.version) throw new ConflictError();
         } else await provider.update(person, { displayname: displayname.value, email: email.value, groups: after }, field(ctx, "version"));
       } catch (error) {
+        if (error instanceof EmailTakenError) {
+          if (error.log) log(error.log);
+          return showEdit(ctx, 422, person, ctx.directory, values, { email: error.message });
+        }
         if (!(error instanceof ConflictError)) throw error;
         // The form is shown again with what was typed, against the current version.
         const fresh = await provider.directory();
@@ -221,18 +225,18 @@ export function peopleRoutes(kit: Kit): Route[] {
   if (provider.features.credential === "password") {
     get(/^\/people\/([^/]+)\/password$/, async (ctx, [raw = ""]) => {
       const person = personIn(ctx.directory, raw);
-      sendHtml(ctx.res, 200, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), {}));
+      sendHtml(ctx.res, 200, views.passwordPage(frame(ctx, "Set password"), person, person.version, isMe(ctx, person), {}));
     });
 
     post(/^\/people\/([^/]+)\/password$/, async (ctx, [raw = ""]) => {
       const person = personIn(ctx.directory, raw);
       const password = check.newPassword(field(ctx, "password"), field(ctx, "password2"));
       if (!password.ok) {
-        sendHtml(ctx.res, 422, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), { [password.field]: password.error }));
+        sendHtml(ctx.res, 422, views.passwordPage(frame(ctx, "Set password"), person, field(ctx, "version"), isMe(ctx, person), { [password.field]: password.error }));
         return;
       }
       if (person.version !== field(ctx, "version")) {
-        sendHtml(ctx.res, 409, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), { form: CONFLICT }));
+        sendHtml(ctx.res, 409, views.passwordPage(frame(ctx, "Set password"), person, person.version, isMe(ctx, person), { form: CONFLICT }));
         return;
       }
       await attempt(ctx, personPath(person.username), async () => {
@@ -296,7 +300,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     });
   }
 
-  function deleteConfirm(person: Person, error?: string): Confirm {
+  function deleteConfirm(person: Person, version: string, error?: string): Confirm {
     return {
       title: "Delete this person?",
       message: `Their account and second factors are deleted. ${provider.features.deleteWarning} This can’t be undone.`,
@@ -305,7 +309,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       backHref: personPath(person.username),
       backLabel: person.displayname,
       typeToConfirm: person.username,
-      version: person.version,
+      version,
       error,
     };
   }
@@ -314,14 +318,14 @@ export function peopleRoutes(kit: Kit): Route[] {
     const person = personIn(ctx.directory, raw);
     await attempt(ctx, personPath(person.username), async () => {
       refuseLockout(person.username, ctx.me.username, admins, "delete");
-      sendHtml(ctx.res, 200, confirmPage(frame(ctx, "Delete person"), deleteConfirm(person)));
+      sendHtml(ctx.res, 200, confirmPage(frame(ctx, "Delete person"), deleteConfirm(person, person.version)));
     });
   });
 
   post(/^\/people\/([^/]+)\/delete$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
     if (field(ctx, "confirm").trim() !== person.username) {
-      sendHtml(ctx.res, 422, confirmPage(frame(ctx, "Delete person"), deleteConfirm(person, "That doesn’t match. Type it exactly as shown.")));
+      sendHtml(ctx.res, 422, confirmPage(frame(ctx, "Delete person"), deleteConfirm(person, field(ctx, "version"), "That doesn’t match. Type it exactly as shown.")));
       return;
     }
     await attempt(ctx, personPath(person.username), async () => {

@@ -264,3 +264,11 @@ export class ProviderError extends Error {
     this.log = log;
   }
 }
+
+/** Someone else has the email, where the provider lets only one person have it. Nothing changed. */
+export class EmailTakenError extends ProviderError {
+  constructor(log?: string) {
+    super("Someone else has that email.", log);
+    this.name = "EmailTakenError";
+  }
+}

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type FileHandle, mkdir, open, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, YAMLMap, YAMLSeq, type Document } from "yaml";
-import { ConflictError, type Details, NotFoundError, ProviderError, TakenError } from "../../provider.ts";
+import { ConflictError, type Details, EmailTakenError, NotFoundError, TakenError } from "../../provider.ts";
 
 /**
  * Authelia's file user backend: one YAML file with a top-level `users` map.
@@ -467,7 +467,7 @@ function refuseSharedEmail(people: ReadonlyMap<string, FilePerson>, username: st
   const wanted = email?.toLowerCase();
   if (wanted === undefined || people.get(username)?.email?.toLowerCase() === wanted) return;
   for (const other of people.values()) {
-    if (other.username !== username && [other.email, other.username].some((name) => name?.toLowerCase() === wanted)) throw new ProviderError("Someone else has that email.");
+    if (other.username !== username && [other.email, other.username].some((name) => name?.toLowerCase() === wanted)) throw new EmailTakenError();
   }
 }
 

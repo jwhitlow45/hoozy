@@ -1,7 +1,7 @@
 import type { ProviderSettings } from "../config.ts";
 import { lasts, refuseLastFactor } from "../guard.ts";
 import type { Ban, Check, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
-import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
+import { EmailTakenError, NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
 /**
@@ -375,9 +375,6 @@ export class Keycloak implements Provider {
   }
 }
 
-/** The email is taken, and perhaps the username with it. */
-class EmailTakenError extends ProviderError {}
-
 function userPath(id: string): string {
   return `/users/${segment(id)}`;
 }
@@ -460,7 +457,7 @@ function inWords(error: ApiError): Error {
   const body = error.body as Refusal | undefined;
   const { errorMessage, field, params = [], error: code, error_description: description } = body?.errors?.[0] ?? body ?? {};
   const say = (message: string) => new ProviderError(message, error.message);
-  if (error.status === 409 && errorMessage?.includes("email")) return new EmailTakenError("Someone else has that email.", error.message);
+  if (error.status === 409 && errorMessage?.includes("email")) return new EmailTakenError(error.message);
   if (error.status === 409 && errorMessage?.includes("username")) return new TakenError();
   if (error.status !== 400 && error.status !== 409) return error;
   // These say which rule of the realm's password policy was broken, and never hold the password.

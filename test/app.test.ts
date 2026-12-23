@@ -709,3 +709,38 @@ test("unknown people and paths are 404s", async () => {
     assert.equal((await request(app.port, { path, headers: cookieFor(session) })).status, 404, path);
   }
 });
+
+test("an email someone else has is refused under its field, with what was typed still there", async () => {
+  const own = await startApp();
+  try {
+    const session = own.signIn();
+    const before = readFileSync(own.fixture.usersFile, "utf8");
+    const { version } = await own.users.read();
+    const fields = { version, displayname: "Typed Name", email: "Alex@Example.com" };
+    for (const [path, more] of [["/add", { username: "kim", mode: "temporary" }], ["/people/robin/edit", { group: "household" }]] as const) {
+      const refused = await postForm(own.port, path, session, { ...fields, ...more });
+      assert.equal(refused.status, 422, path);
+      assert.match(refused.body, /id="field-email-error">Someone else has that\semail\./, path);
+      assert.match(refused.body, /value="Typed Name"/, path);
+    }
+    assert.equal(readFileSync(own.fixture.usersFile, "utf8"), before);
+  } finally {
+    await own.close();
+  }
+});
+
+test("a form that comes back with a mistake in it is still refused if something changed since it was drawn", async () => {
+  const own = await startApp();
+  try {
+    const session = own.signIn();
+    const { version: drawn } = await own.users.read();
+    await postForm(own.port, "/people/guest/enable", session, { version: drawn });
+    for (const [path, mistake] of [["edit", { displayname: "" }], ["password", { password: "one", password2: "two" }], ["delete", { confirm: "someone" }]] as const) {
+      const back = await postForm(own.port, `/people/robin/${path}`, session, { version: drawn, ...mistake });
+      assert.equal(back.status, 422, path);
+      assert.match(back.body, new RegExp(`name="version" value="${drawn.replaceAll(".", "\\.")}"`), path);
+    }
+  } finally {
+    await own.close();
+  }
+});

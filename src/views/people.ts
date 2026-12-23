@@ -393,7 +393,7 @@ ${!site.admins.includes(person) && lastDayField(values.until, errors)}
   );
 }
 
-export function passwordPage(frame: Frame & { session: Session }, person: Person, self: boolean, errors: FieldErrors): Html {
+export function passwordPage(frame: Frame & { session: Session }, person: Person, version: string, self: boolean, errors: FieldErrors): Html {
   return layout(
     frame,
     html`${back(personPath(person.username), person.displayname)}
@@ -401,7 +401,7 @@ export function passwordPage(frame: Frame & { session: Session }, person: Person
 ${formError(errors)}
 <form class="card stack" method="post" action="${personPath(person.username, "/password")}">
 ${csrfField(frame.session)}
-<input type="hidden" name="version" value="${person.version}">
+<input type="hidden" name="version" value="${version}">
 <p class="meta">${prose(self ? "Your current password stops working." : `For ${person.displayname}. Their current password stops working.`)}</p>
 ${passwordFields(errors)}
 <div class="actions"><button class="button primary">Set password</button><a class="button quiet" href="${personPath(person.username)}">Cancel</a></div>

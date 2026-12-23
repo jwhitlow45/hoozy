@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { makeFixtureDir } from "../../../fixtures/build.ts";
-import { ConflictError, ProviderError, TakenError } from "../../../src/provider.ts";
+import { ConflictError, EmailTakenError, TakenError } from "../../../src/provider.ts";
 import { addPerson, BACKUPS_KEPT, setDisabled, setPasswordHash, updateDetails, UsersFile, UsersFileError } from "../../../src/providers/authelia/users-file.ts";
 
 function setup() {
@@ -377,8 +377,8 @@ test("an email that is someone else's, or their username, is refused, and one th
   const { version } = await file.read();
   const details = { displayname: "Someone", groups: [] };
   for (const email of ["ALEX@example.com", "kim@Example.com"]) {
-    await assert.rejects(file.change(version, addPerson({ ...details, username: "new", email, passwordHash: HASH })), ProviderError, email);
-    await assert.rejects(file.change(version, updateDetails("robin", { ...details, email })), ProviderError, email);
+    await assert.rejects(file.change(version, addPerson({ ...details, username: "new", email, passwordHash: HASH })), EmailTakenError, email);
+    await assert.rejects(file.change(version, updateDetails("robin", { ...details, email })), EmailTakenError, email);
   }
   assert.equal(readFileSync(fixture.usersFile, "utf8"), text);
   const { people } = await file.change(version, updateDetails("alex", { ...details, email: "alex@example.com" }));

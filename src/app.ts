@@ -66,6 +66,7 @@ export function createApp(deps: AppDeps): App {
             if (!keep) await provider.setDisabled(person, true, person.version);
             await audit.record({ actor: ITSELF, action: keep ? "not-ended" : "ended", target: person.username, name: person.displayname });
           }
+          if (!person) log(`last day of ${id}: dropped, as there is no such account any more`);
           await endDates.set(id, undefined);
         } catch (error) {
           log(`last day of ${person?.username ?? id}: ${(error instanceof ProviderError && error.log) || (error as Error).message}`);

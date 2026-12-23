@@ -185,7 +185,7 @@ try {
 
   step("refusals in words");
   guest = await find("guest");
-  assert.match(await refusal(provider.update(guest, { ...guest, email: "ada@example.com" }, guest.version)), /already has that email/);
+  assert.match(await refusal(provider.update(guest, { ...guest, email: "ada@example.com" }, guest.version)), /has that email/);
   assert.match(await refusal(provider.update(guest, { ...guest, groups: ["x"] }, guest.version)), /at least 2 characters/);
   assert.match(await refusal(provider.add({ username: "bob-", displayname: "Bob", email: undefined, groups: [], password: undefined, temporary: true })), /doesn’t take that username/);
   assert.deepEqual(await find("guest"), guest, "none of those changed anything");

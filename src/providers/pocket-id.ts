@@ -1,7 +1,7 @@
 import type { ProviderSettings } from "../config.ts";
 import { refuseLastFactor } from "../guard.ts";
 import type { Ban, Details, Directory, Factor, Features, Link, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
-import { ConflictError, NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
+import { ConflictError, EmailTakenError, NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
 /**
@@ -421,7 +421,7 @@ function inWords(error: unknown): unknown {
   if (error.status === 404) return new ConflictError();
   if (code === "already_in_use") {
     if (details?.property === "username") return new TakenError();
-    if (details?.property === "email") return new ProviderError("Someone else already has that email address.", log);
+    if (details?.property === "email") return new EmailTakenError(log);
     // Someone made a group of that name since the groups were read.
     return new ConflictError();
   }
