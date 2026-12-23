@@ -387,6 +387,12 @@ export function updateDetails(username: string, details: Details): Edit {
   };
 }
 
+export function updateGroups(changes: { username: string; groups: string[] }[]): Edit {
+  return (doc) => {
+    for (const { username, groups } of changes) setGroups(entryOf(doc, username), groups);
+  };
+}
+
 export function setPasswordHash(username: string, passwordHash: string): Edit {
   return (doc) => setText(entryOf(doc, username), "password", passwordHash);
 }

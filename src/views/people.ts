@@ -7,7 +7,7 @@ import type { Ban, Code, Factor, Link, Overview, Person, PersonDetails, Summary 
 import type { Session } from "../session.ts";
 import { PASSWORD_MIN } from "../validate.ts";
 import { recentCard } from "./changes.ts";
-import { back, chips, csrfField, dots, field, type FieldErrors, formError, type Frame, groupChips, layout, listed, nameOf, personPath, picker, problemNotice, prose, type Site, time, token } from "./page.ts";
+import { back, badges, chips, csrfField, dots, field, type FieldErrors, formError, type Frame, groupChips, layout, listed, nameOf, personPath, picker, problemNotice, prose, type Site, time, token } from "./page.ts";
 
 /** The people list, one person's page, and the forms about them. */
 
@@ -39,7 +39,7 @@ ${fresh && code}
 <a class="button" href="/add">Add person</a>
 </div>
 ${problemNotice(overview.problem)}
-<ul class="card people">
+<ul class="card rows">
 ${data.people.map((person) => personRow(site, person, overview, data.me, now))}
 </ul>
 </section>
@@ -61,9 +61,9 @@ function factorFacts(summary: Summary | undefined): Part[] {
 function personRow(site: Site, person: Person, overview: Overview, me: string, now: Date): Html {
   const summary = overview.summaries.get(person.username);
   const failures = summary?.failuresToday ?? 0;
-  return html`<li><a class="person" href="${personPath(person.username)}">
-<span class="person-text">
-<span class="person-name"><span class="name">${person.displayname}</span>${badges(site, person, me)}</span>
+  return html`<li><a class="row" href="${personPath(person.username)}">
+<span class="row-text">
+<span class="row-name"><span class="name">${person.displayname}</span>${badges(site, person, me)}</span>
 ${dots([token(person.username), person.email && token(person.email)])}
 ${dots([
   ...factorFacts(summary),
@@ -75,11 +75,6 @@ ${chips("Groups", groupChips(site, person.groups))}
 </span>
 <span class="chevron" aria-hidden="true"></span>
 </a></li>`;
-}
-
-function badges({ admins }: Site, person: Person, me: string): Html {
-  const role = person.username === me ? "You" : admins.includes(person) && "Admin";
-  return html`${role && html` <span class="badge">${role}</span>`}${person.disabled && html` <span class="badge warn">Disabled</span>`}`;
 }
 
 /** The newest message the provider would have mailed, which holds the code someone needs to change a second factor. */

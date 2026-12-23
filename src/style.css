@@ -150,7 +150,7 @@ body {
 .facts,
 .facts > div,
 fieldset,
-.person-text,
+.row-text,
 .item-text {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -283,6 +283,53 @@ a {
 }
 
 /*
+ * The pages, under the name on a phone and beside it where both fit. The
+ * one being shown has a line under it, on the header's own edge. The links
+ * are spread by their margins, not by padding, so the first starts on the
+ * left line.
+ */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  order: 1;
+  flex-basis: 100%;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a[aria-current] {
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+@media (hover: hover) {
+  .nav a:hover {
+    color: var(--text);
+  }
+}
+
+@media (min-width: 40rem) {
+  .nav {
+    order: 0;
+    flex: 1;
+    align-self: stretch;
+    margin-inline-start: var(--space-5);
+  }
+
+  .nav a {
+    min-height: 100%;
+  }
+}
+
+/*
  * A quiet button's label sits inside its padding. At the end of the bar its
  * form is pulled out by that inset, so the label, not the invisible box,
  * meets the right text line like everything else. When very large text
@@ -404,7 +451,7 @@ a {
   transform: translateY(-0.125em) rotate(45deg);
 }
 
-.person .chevron {
+.row .chevron {
   margin-inline-end: var(--bleed);
   border-width: 2px 2px 0 0;
   color: var(--muted);
@@ -659,23 +706,24 @@ a {
 }
 
 /*
- * The people list. Each person is one link the width of the card, so the
+ * A list of people or apps. Each is one link the width of the card, so the
  * whole row is the target, with a chevron to say it opens a page. The card's
  * own padding moves into the rows, so the first name sits --space-4 below
  * the card's top edge like the heading of any other card, and each row's
- * text and chevron sit on the card's text lines.
+ * text and chevron sit on the card's text lines. An app's icon stands on the
+ * left line, and its text starts --space-3 after it.
  */
-.people {
+.rows {
   gap: 0;
   padding: calc(var(--space-1) - var(--border)) 0;
 }
 
-.people > li + li {
+.rows > li + li {
   border-top: var(--border) solid var(--line);
 }
 
 /* A row's chevron, like a row's button, is centred on the row's text. */
-.person {
+.row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -684,29 +732,29 @@ a {
   text-decoration: none;
 }
 
-.person-text {
+.row-text {
   gap: var(--space-1);
   flex: 1;
   min-width: 0;
 }
 
-.person-name {
+.row-name {
   font-weight: 650;
 }
 
 @media (hover: hover) {
-  .person:hover {
+  .row:hover {
     background: var(--sunken);
   }
 }
 
 /* The first and last rows round off with the card, so a hover fills the corner cleanly. */
-.people > li:first-child .person {
+.rows > li:first-child .row {
   border-start-start-radius: calc(var(--radius) - var(--border));
   border-start-end-radius: calc(var(--radius) - var(--border));
 }
 
-.people > li:last-child .person {
+.rows > li:last-child .row {
   border-end-start-radius: calc(var(--radius) - var(--border));
   border-end-end-radius: calc(var(--radius) - var(--border));
 }
@@ -778,6 +826,13 @@ legend {
   align-items: start;
   gap: var(--space-3);
   padding-block: calc((var(--tap) - 1lh) / 2);
+}
+
+/* Someone to tick, with a line for who they are and one for their username. */
+.choice-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 /*

@@ -7,7 +7,7 @@ import { HttpError, redirect } from "./http.ts";
 import type { Login } from "./oidc.ts";
 import { ConflictError, type Directory, NotFoundError, type Outcome, type Person, type Provider, ProviderError } from "./provider.ts";
 import type { Session, SessionStore } from "./session.ts";
-import type { Site } from "./views/page.ts";
+import type { Frame, NavLink, Site } from "./views/page.ts";
 
 /** What the routes in routes/ share: what a request comes with, and how a change is reported and recorded. */
 
@@ -56,10 +56,13 @@ export function createKit(deps: AppDeps) {
   const { provider, apps, audit, admins } = deps;
   const site: Site = { name: provider.name, features: provider.features, apps, admins };
 
-  function frame(ctx: Ctx, title: string): { title: string; session: Session; flash: Session["flash"] } {
+  const pages = [{ href: "/", label: "People" }, ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps" }] : []), { href: "/log", label: "Changes" }];
+
+  function frame(ctx: Ctx, title: string): Frame & { session: Session } {
     const flash = ctx.session.flash;
     ctx.session.flash = undefined;
-    return { title, session: ctx.session, flash };
+    const path = ctx.req.url?.split("?")[0];
+    return { title, session: ctx.session, flash, nav: pages.map((page): NavLink => ({ ...page, here: page.href === path })) };
   }
 
   function done(ctx: Ctx, location: string, text: string): void {
@@ -132,9 +135,18 @@ export function createKit(deps: AppDeps) {
     }
   }
 
+  /** What changed in the apps someone can open, if anything did. */
+  async function recordApps(ctx: Ctx, target: Pick<Person, "username" | "displayname">, before: string[], after: string[]): Promise<void> {
+    const [had, has] = [apps.of(before), apps.of(after)];
+    const added = has.filter((app) => !had.includes(app)).map((app) => app.name);
+    const removed = had.filter((app) => !has.includes(app)).map((app) => app.name);
+    if (added.length + removed.length === 0) return;
+    await record(ctx, "apps", target, [added.length > 0 && `added ${added.join(", ")}`, removed.length > 0 && `removed ${removed.join(", ")}`].filter(Boolean).join(", "));
+  }
+
   function field(ctx: Ctx, name: string): string {
     return ctx.form.get(name) ?? "";
   }
 
-  return { provider, apps, audit, admins, site, now, log, frame, done, refuse, record, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+  return { provider, apps, audit, admins, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
 }

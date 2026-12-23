@@ -156,6 +156,8 @@ export interface Provider {
   details(person: Person): Promise<PersonDetails>;
   add(person: NewPerson, version: string): Promise<Outcome>;
   update(person: Person, details: Details, version: string): Promise<void>;
+  /** Changes the groups of several people at once, all or nothing. Left out where the provider takes them one at a time. */
+  updateGroups?(changes: { person: Person; groups: string[] }[], version: string): Promise<void>;
   setPassword(person: Person, password: string, temporary: boolean, version: string): Promise<void>;
   /** Only for a provider whose credential is a link. */
   signInLink?(person: Person): Promise<Link>;

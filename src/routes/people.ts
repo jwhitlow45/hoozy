@@ -9,7 +9,7 @@ import * as views from "../views/people.ts";
 
 /** The people list, one person's page, and every change to one. */
 export function peopleRoutes(kit: Kit): Route[] {
-  const { provider, apps: appList, admins, audit, site, now, log, frame, done, refuse, record, sentence, personIn, isMe, keepOne, attempt, field } = kit;
+  const { provider, apps: appList, admins, audit, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, field } = kit;
   const { routes, get, post } = router();
 
   function accessFrom(ctx: Ctx): views.AccessFormValues {
@@ -19,14 +19,6 @@ export function peopleRoutes(kit: Kit): Route[] {
   /** Every group there is, apart from the apps' own. */
   function plainGroups(directory: Directory): string[] {
     return appList.others(directory.groups);
-  }
-
-  async function recordApps(ctx: Ctx, target: Pick<Person, "username" | "displayname">, before: string[], after: string[]): Promise<void> {
-    const [had, has] = [appList.of(before), appList.of(after)];
-    const added = has.filter((app) => !had.includes(app)).map((app) => app.name);
-    const removed = had.filter((app) => !has.includes(app)).map((app) => app.name);
-    if (added.length + removed.length === 0) return;
-    await record(ctx, "apps", target, [added.length > 0 && `added ${added.join(", ")}`, removed.length > 0 && `removed ${removed.join(", ")}`].filter(Boolean).join(", "));
   }
 
   get(/^\/$/, async (ctx) => {

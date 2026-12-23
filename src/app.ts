@@ -3,6 +3,7 @@ import { appendCookie, clearCookie, cookie, HttpError, parseCookies, readForm, r
 import { type AppDeps, createKit } from "./kit.ts";
 import { LoginRefused } from "./oidc.ts";
 import { type Directory, type Person, ProviderError } from "./provider.ts";
+import { appRoutes } from "./routes/apps.ts";
 import { changeRoutes } from "./routes/changes.ts";
 import { peopleRoutes } from "./routes/people.ts";
 import { LOGIN_COOKIE, LOGIN_MS, sameSecret, SESSION_COOKIE, type Session } from "./session.ts";
@@ -19,7 +20,7 @@ export function createApp(deps: AppDeps): Handler {
   const { sessions } = deps;
   const kit = createKit(deps);
   const { provider, admins, audit, log } = kit;
-  const routes = [...peopleRoutes(kit), ...changeRoutes(kit)];
+  const routes = [...peopleRoutes(kit), ...appRoutes(kit), ...changeRoutes(kit)];
 
   /**
    * One change at a time, so two sent at once can't both pass a check that

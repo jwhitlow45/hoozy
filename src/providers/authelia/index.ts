@@ -3,7 +3,7 @@ import { NotFoundError, ProviderError } from "../../provider.ts";
 import { AutheliaDb, SCHEMA_VERSION, SchemaError } from "./db.ts";
 import { hashPassword } from "./hash.ts";
 import { readNotification } from "./notification.ts";
-import { addPerson, removePerson, setDisabled, setPasswordHash, updateDetails, type UsersFile, UsersFileError } from "./users-file.ts";
+import { addPerson, removePerson, setDisabled, setPasswordHash, updateDetails, updateGroups, type UsersFile, UsersFileError } from "./users-file.ts";
 
 /**
  * Authelia with its file user backend and SQLite storage. Authelia has no
@@ -120,6 +120,11 @@ export class Authelia implements Provider {
 
   async update({ username }: Person, details: Details, version: string): Promise<void> {
     await this.#change(version, updateDetails(username, details));
+  }
+
+  /** One change to the file, however many people it is for, so it leaves one backup behind and not one for each. */
+  async updateGroups(changes: { person: Person; groups: string[] }[], version: string): Promise<void> {
+    await this.#change(version, updateGroups(changes.map(({ person, groups }) => ({ username: person.username, groups }))));
   }
 
   async setPassword({ username }: Person, password: string, _temporary: boolean, version: string): Promise<void> {

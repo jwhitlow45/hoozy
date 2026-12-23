@@ -3,7 +3,7 @@ import type { AppList } from "../apps.ts";
 import { ago, at, capitalize, fullTime } from "../format.ts";
 import { Html, html, type Part } from "../html.ts";
 import { groupIcon } from "../icons.ts";
-import type { Features } from "../provider.ts";
+import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
 
 /**
@@ -27,6 +27,15 @@ export interface Frame {
   title: string;
   session?: Session | undefined;
   flash?: Flash | undefined;
+  /** The links at the top, for someone signed in. */
+  nav?: readonly NavLink[] | undefined;
+}
+
+export interface NavLink {
+  href: string;
+  label: string;
+  /** Whether the page being shown is the one it leads to. A page below it gets none. */
+  here: boolean;
 }
 
 /**
@@ -50,6 +59,7 @@ export function layout(frame: Frame, content: Part | { head: Part; body: Part })
 <body>
 <header class="bar"><div class="column bar-row">
 <a class="brand" href="/">Accounts</a>
+${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="page"`}>${label}</a>`)}</nav>`}
 ${session && html`<form class="bar-end" method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form>`}
 </div></header>
 <main class="column page">
@@ -158,6 +168,12 @@ export function personPath(username: string, rest = ""): string {
 
 export function problemNotice(problem: string | undefined): Part {
   return problem && html`<p class="notice warn">${prose(problem)}</p>`;
+}
+
+/** What sets someone apart, after their name. */
+export function badges({ admins }: Site, person: Person, me: string): Html {
+  const role = person.username === me ? "You" : admins.includes(person) && "Admin";
+  return html`${role && html` <span class="badge">${role}</span>`}${person.disabled && html` <span class="badge warn">Disabled</span>`}`;
 }
 
 /** Someone named in a change or a ban: by display name while they have one, or as recorded with the change. */

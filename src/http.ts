@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Html } from "./html.ts";
 
-/** Forms here are a few short fields. 16 KiB is far above any of them and far below anything that would hurt. */
-export const BODY_LIMIT = 16 * 1024;
+/** The longest form lists everyone who can open an app, twice. 128 KiB is enough for a thousand people and far below anything that would hurt. */
+export const BODY_LIMIT = 128 * 1024;
 
 /**
  * No script may run, from anywhere: the page has none, so an injected one

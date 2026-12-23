@@ -213,11 +213,11 @@ test("a POST without a session is refused", async () => {
   assert.equal(response.status, 403);
 });
 
-test("only urlencoded forms, and nothing over 16 KiB", async () => {
+test("only urlencoded forms, and nothing over 128 KiB", async () => {
   const session = app.signIn();
   const json = await request(app.port, { method: "POST", path: "/add", body: "{}", headers: { "content-type": "application/json", origin: ORIGIN, ...cookieFor(session) } });
   assert.equal(json.status, 415);
-  const large = await postForm(app.port, "/add", session, { displayname: "x".repeat(17 * 1024) });
+  const large = await postForm(app.port, "/add", session, { displayname: "x".repeat(129 * 1024) });
   assert.equal(large.status, 413);
 });
 
