@@ -142,7 +142,7 @@ Then use "Send a test" on the Setup page. A change never waits for its alert, an
 - **Signing in** is OpenID Connect: the authorization code flow with PKCE, state and nonce, as a confidential client. The ID token's signature is checked against the provider's published keys, along with its issuer, audience, expiry and nonce. It must show a second factor in `amr`. The username comes from the userinfo endpoint, which must name the same subject. Whether they are an admin is read from the provider itself, at sign-in and again on every request.
 - **Sessions** live in memory, for 15 minutes idle and 8 hours in all. The cookie is `__Host-`, HttpOnly, Secure and SameSite=Strict, and its ID is new at every sign-in.
 - **Forms** need the exact `Origin` and the session's CSRF token.
-- **Pages** have no JavaScript at all, and the Content-Security-Policy allows none.
+- **Pages** have no JavaScript, and the Content-Security-Policy allows none. The one exception is the Copy button beside a one-time code, a new password or a sign-in link. Its script is a few fixed lines that the policy names by hash, so no other can run.
 - **Your own account** and the main admin's can't be disabled or deleted here, and can't lose their last second factor.
 - **Stale pages** are refused: a change made from a page that is out of date changes nothing. An app's page changes only the people you tick or untick.
 - **Secrets** are read from files, never from the environment, and never logged. Passwords, links and tokens never reach the log of changes or an alert.

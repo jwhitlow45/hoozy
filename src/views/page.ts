@@ -8,7 +8,7 @@ import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
 
 /**
- * What every page is made of, as HTML with no script. Copy is short and plain: headings
+ * What every page is made of, as HTML with no script but the one in copy.ts. Copy is short and plain: headings
  * name the thing, buttons say what they do, and help text says only what
  * someone would otherwise get wrong. A compound in the copy, such as
  * sign\u2011in, takes a non-breaking hyphen, so a line never ends on half

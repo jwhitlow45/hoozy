@@ -482,7 +482,17 @@ function measure(): Measured {
     }
     for (const block of card.querySelectorAll(".secret")) {
       on("left line: code block", box(block).left, cardLeft, block);
-      on("right line: code block", box(block).right, cardRight, block);
+      const copy = block.nextElementSibling!;
+      on("right line: code block", box(copy).right, cardRight, copy);
+      if (box(copy).top > box(block).bottom - 1) on("right line: code block", box(block).right, cardRight, block);
+    }
+    for (const copy of card.querySelectorAll(".copy")) {
+      const value = copy.previousElementSibling!;
+      const below = box(copy).top > box(value).bottom - 1;
+      if (below) gap("copy button below", box(copy).top - box(value).bottom, S2, copy);
+      else gap("copy button beside", box(copy).left - box(value).right, S3, copy);
+      if (below) on("left line: button box", box(copy).left, cardLeft, copy);
+      else on("centred: copy button", centre(box(copy)), centre(box(value)), copy);
     }
 
     for (const row of card.querySelectorAll(".actions")) {
@@ -657,6 +667,8 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
     bypassCSP: variant.bigText,
   });
   // Every variant starts from the same accounts, database and audit log, so their pictures compare.
+  // A tap is enough in a real Chromium, but one without a window refuses the clipboard. WebKit doesn't know this permission.
+  if (browser.browserType().name() === "chromium") await context.grantPermissions(["clipboard-write"], { origin });
   const reset = await context.request.get(`${origin}/dev/reset`);
   if (reset.status() !== 204) throw new Error(`/dev/reset answered ${reset.status()}`);
   const page = await context.newPage();
@@ -666,6 +678,10 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   };
   await page.goto(`${origin}/dev/sign-in`);
   await shoot(page, variant, "01-home", report);
+  // Only passes when the page's policy lets the script in, so it checks the hash in a real browser too.
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
+  await page.getByRole("button", { name: "Copied", exact: true }).waitFor({ timeout: 5000 });
+  await shoot(page, variant, "01b-home-copied", report);
   await go(`/people/${LONG}`, "02-person-long");
   await go("/people/alex", "03-person-admin");
   await go("/people/guest", "04-person-disabled");

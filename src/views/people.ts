@@ -1,5 +1,6 @@
 import type { AuditEntry } from "../audit.ts";
 import type { EndDates } from "../end-dates.ts";
+import { copyable } from "../copy.ts";
 import { capitalize, day, plural } from "../format.ts";
 import { lasts, mustKeep } from "../guard.ts";
 import { type Html, html, type Part } from "../html.ts";
@@ -118,7 +119,7 @@ ${code === null ? html`<p>None waiting.</p>` : sentCode(code, now)}
 }
 
 function sentCode(code: Code, now: Date): Html {
-  return html`${code.code ? html`<p class="code">${code.code}</p>` : html`<p>${code.subject || "A message with no code"}</p>`}
+  return html`${code.code ? copyable(html`<p class="code">${code.code}</p>`) : html`<p>${code.subject || "A message with no code"}</p>`}
 ${dots([html`Sent to&nbsp;${code.recipient ? token(code.recipient) : "someone"}`, code.date ? time(code.date, now, { capital: true }) : code.dateText, code.ip && html`From&nbsp;${token(code.ip)}`])}`;
 }
 
@@ -429,7 +430,7 @@ export function temporaryPasswordPage(frame: Frame, site: Site, person: Pick<Per
     html`<h1>${added ? `Added ${person.displayname}` : "Temporary password"}</h1>
 <section class="card">
 <p>${added ? "Their temporary password:" : `For ${person.displayname}:`}</p>
-<p class="code secret">${password}</p>
+${copyable(html`<p class="code secret">${password}</p>`)}
 <p class="meta">${prose(`Shown only once. Copy it now and pass it on.${site.features.temporaryExpires ? " They choose their own when they sign in with it." : ""}`)}</p>
 <div class="actions"><a class="button primary" href="${personPath(person.username)}">Done</a></div>
 </section>`,
@@ -442,7 +443,7 @@ export function linkPage(frame: Frame, person: Pick<Person, "username" | "displa
     html`<h1>Sign\u2011in link</h1>
 <section class="card">
 <p>For ${person.displayname}:</p>
-<p class="code secret link">${link.url}</p>
+${copyable(html`<p class="code secret link">${link.url}</p>`)}
 <p class="meta">${prose("Shown only once. Anyone with it can sign in as them, so pass it on privately.")}${link.expires && html` It works until ${time(link.expires, now, { style: "at" })}.`}</p>
 <div class="actions"><a class="button primary" href="${personPath(person.username)}">Done</a></div>
 </section>`,

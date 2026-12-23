@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
 import { addPersonRecords, APPS } from "../fixtures/build.ts";
-import { CONTENT_SECURITY_POLICY } from "../src/http.ts";
+import { CONTENT_SECURITY_POLICY, COPY_PAGE_POLICY } from "../src/http.ts";
 import { hashPassword } from "../src/providers/authelia/hash.ts";
 import { addPerson } from "../src/providers/authelia/users-file.ts";
 import { LOGIN_COOKIE, SESSION_COOKIE } from "../src/session.ts";
@@ -24,7 +25,7 @@ async function versionOf(): Promise<string> {
 test("every response carries the security headers, errors included", async () => {
   const session = app.signIn();
   for (const response of [
-    await request(app.port, { path: "/", headers: cookieFor(session) }),
+    await request(app.port, { path: "/log", headers: cookieFor(session) }),
     await request(app.port, { path: "/nothing-here", headers: cookieFor(session) }),
     await request(app.port, { path: "/" }),
     await request(app.port, { method: "PUT", path: "/" }),
@@ -39,16 +40,40 @@ test("every response carries the security headers, errors included", async () =>
     assert.match(String(response.headers["strict-transport-security"]), /max-age=31536000/);
   }
   assert.doesNotMatch(CONTENT_SECURITY_POLICY, /script-src/, "no script source at all, so default-src 'none' applies");
+  assert.equal(COPY_PAGE_POLICY.replace(/; script-src 'sha256-[\w+/]{43}='$/, ""), CONTENT_SECURITY_POLICY, "one script more, and nothing else");
   assert.match(CONTENT_SECURITY_POLICY, /default-src 'none'/);
   assert.match(CONTENT_SECURITY_POLICY, /frame-ancestors 'none'/);
 });
 
 test("the pages hold no script and no inline style", async () => {
   const session = app.signIn();
-  for (const path of ["/", "/people/alex", "/add", "/people/robin/edit", "/people/robin/password", "/people/robin/temporary-password", "/people/robin/delete", "/log"]) {
+  for (const path of ["/people/alex", "/add", "/people/robin/edit", "/people/robin/password", "/people/robin/temporary-password", "/people/robin/delete", "/log"]) {
     const { status, body } = await request(app.port, { path, headers: cookieFor(session) });
     assert.equal(status, 200, path);
     assert.doesNotMatch(body, /<script|javascript:|\son[a-z]+=|style=/i, path);
+  }
+});
+
+test("a page with something to copy may run the script that copies it, and no other", async () => {
+  const own = await startApp();
+  try {
+    const session = own.signIn();
+    const home = () => request(own.port, { path: "/", headers: cookieFor(session) });
+    const made = await postForm(own.port, "/people/robin/temporary-password", session, { version: (await own.users.read()).version });
+    for (const { headers, body } of [await home(), made]) {
+      const scripts = [...body.matchAll(/<script\b([^>]*)>([^]*?)<\/script>/g)];
+      assert.equal(scripts.length, 1);
+      assert.equal(scripts[0]![1], "", "nothing loaded from elsewhere");
+      assert.equal(headers["content-security-policy"], `${CONTENT_SECURITY_POLICY}; script-src 'sha256-${createHash("sha256").update(scripts[0]![2]!).digest("base64")}'`);
+      assert.match(body, /<p class="code[^"]*">[^<]+<\/p><button class="button copy"[^>]* hidden>[^]*?<\/button><script>/, "the script finds the button before it, and the value before that");
+      assert.doesNotMatch(body.replace(scripts[0]![0], ""), /<script|javascript:|\son[a-z]+=|style=/i);
+    }
+    writeFileSync(own.fixture.notificationFile, "");
+    const empty = await home();
+    assert.doesNotMatch(empty.body, /<script|class="button copy"/);
+    assert.equal(empty.headers["content-security-policy"], CONTENT_SECURITY_POLICY);
+  } finally {
+    await own.close();
   }
 });
 

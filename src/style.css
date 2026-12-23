@@ -694,7 +694,7 @@ summary {
 .fact.bad > .icon,
 .notice > .icon,
 .nav .icon,
-.button > .icon {
+.button .icon {
   color: inherit;
 }
 
@@ -742,6 +742,53 @@ summary {
   font-size: min(var(--text-code), 18cqi);
 }
 
+/* What someone copies, with the button for it beside it, or below where there is no room. */
+.copyable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/*
+ * At least as wide as half a temporary password, two groups. The box takes
+ * all the room beside the button, and the button fills a line of its own.
+ */
+.copyable > .secret {
+  flex: 999 1 14rem;
+  min-width: 0;
+}
+
+.secret + .copy {
+  flex: 1 0 auto;
+}
+
+/* Both labels share one place, so the button stays as wide when one takes over from the other. */
+.button.copy {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.button.copy[hidden] {
+  display: none;
+}
+
+.copy > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.copy > span + span,
+.copy.copied > span {
+  visibility: hidden;
+}
+
+.copy.copied > span + span {
+  visibility: visible;
+}
+
 /* What someone must type exactly, in a monospaced face so no character can be mistaken for another. */
 .exact {
   font-family: var(--mono);
@@ -757,6 +804,7 @@ summary {
 
 /* A sign-in link is copied, not read out, so it takes the size of text and fills each line. */
 .secret.link {
+  flex-basis: 18rem;
   font-size: 1rem;
   line-height: 1.5;
   letter-spacing: normal;

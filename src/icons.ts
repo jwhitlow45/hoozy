@@ -49,6 +49,7 @@ export const MARKS = {
   plus: icon(html`<path d="M8 2.75v10.5M2.75 8h10.5"/>`),
   newPerson: icon(html`<circle cx="6" cy="5.25" r="2.5"/><path d="M1.5 13.25c.4-2.3 2.2-3.5 4.5-3.5s4.1 1.2 4.5 3.5"/><path d="M12.75 4.25v5M10.25 6.75h5"/>`),
   link: icon(html`<path d="M7.25 4.75 9 3a2.83 2.83 0 0 1 4 4l-1.75 1.75M8.75 11.25 7 13a2.83 2.83 0 0 1-4-4l1.75-1.75M6.25 9.75l3.5-3.5"/>`),
+  copy: icon(html`<path d="M5.75 5.75h8v8h-8z"/><path d="M10.25 5.75v-3.5h-8v8h3.5"/>`),
   refresh: icon(html`<path d="M13.5 2.25v4.25H9.25"/><path d="M13.25 6.5A5.75 5.75 0 1 0 13.6 9.5"/>`),
   back: icon(html`<path d="M2.5 2.25v4.25h4.25"/><path d="M2.75 6.5A5.75 5.75 0 1 1 2.4 9.5"/>`),
   history: icon(html`<path d="M2.5 2.25v4.25h4.25"/><path d="M2.75 6.5A5.75 5.75 0 1 1 2.4 9.5"/><path d="M8 5v3.25l2.25 1.25"/>`),

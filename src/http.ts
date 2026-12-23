@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { COPY_SCRIPT, COPY_SCRIPT_SOURCE } from "./copy.ts";
 import type { Html } from "./html.ts";
 
 /** The longest form lists everyone who can open an app, twice. 128 KiB is enough for a thousand people and far below anything that would hurt. */
@@ -6,7 +7,7 @@ export const BODY_LIMIT = 128 * 1024;
 
 /**
  * No script may run, from anywhere: the page has none, so an injected one
- * has nowhere to come from. Styles and pictures only from this origin, forms
+ * has nowhere to come from. The one exception is below. Styles and pictures only from this origin, forms
  * post only here, and no other site may frame the page.
  */
 export const CONTENT_SECURITY_POLICY = [
@@ -17,6 +18,13 @@ export const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
   "base-uri 'none'",
 ].join("; ");
+
+/**
+ * For a page with something to copy. It lets in one script by the hash of its
+ * text, so an injected or altered one still can't run, and that one still has
+ * nowhere to send anything.
+ */
+export const COPY_PAGE_POLICY = `${CONTENT_SECURITY_POLICY}; script-src ${COPY_SCRIPT_SOURCE}`;
 
 export function setSecurityHeaders(res: ServerResponse): void {
   res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
@@ -45,6 +53,7 @@ export class HttpError extends Error {
 
 export function sendHtml(res: ServerResponse, status: number, page: Html): void {
   const body = Buffer.from(page.value, "utf8");
+  if (page.value.includes(COPY_SCRIPT.value)) res.setHeader("Content-Security-Policy", COPY_PAGE_POLICY);
   res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Content-Length": body.length });
   res.end(body);
 }
