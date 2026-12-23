@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { type FileHandle, mkdir, open, readdir, unlink, writeFile } from "node:fs/promises";
+import { type FileHandle, mkdir, open, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, YAMLMap, YAMLSeq, type Document } from "yaml";
-import { ConflictError, type Details, TakenError } from "../../provider.ts";
+import { ConflictError, type Details, NotFoundError, TakenError } from "../../provider.ts";
 
 /**
  * Authelia's file user backend: one YAML file with a top-level `users` map.
@@ -101,20 +101,92 @@ export class UsersFile {
    * it, as it can take a while.
    */
   change(expectedVersion: string, edit: Edit, beforeWrite?: () => void): Promise<UsersSnapshot> {
-    const run = this.#lock.then(() => this.#change(expectedVersion, edit, beforeWrite));
+    return this.#replace(
+      expectedVersion,
+      async (text) => {
+        const doc = parseUsers(text);
+        edit(doc, peopleOf(doc));
+        return doc.toString(STRINGIFY_OPTIONS);
+      },
+      beforeWrite,
+    );
+  }
+
+  /** The backups there are, newest first. */
+  async backups(): Promise<{ id: string; time: Date }[]> {
+    const names = await readdir(this.backupDir).catch((error: NodeJS.ErrnoException): string[] => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    return names
+      .flatMap((id) => {
+        const time = backupTime(id);
+        return time ? [{ id, time }] : [];
+      })
+      // Of two from the same millisecond, the one with the longer name came second.
+      .sort((a, b) => b.time.getTime() - a.time.getTime() || b.id.length - a.id.length);
+  }
+
+  /**
+   * Who is in a backup, and in whose entry the password or anything this app
+   * doesn't know differs from the file as it is now. Undefined when there is
+   * no such backup.
+   */
+  async compare(id: string): Promise<{ people: FilePerson[]; passwords: string[]; others: string[] } | undefined> {
+    const text = await this.#backupText(id);
+    if (text === undefined) return undefined;
+    const now = await open(this.path, "r");
+    let current: Document.Parsed;
+    try {
+      current = parseUsers((await readWithVersion(now)).text);
+    } finally {
+      await now.close();
+    }
+    const old = parseUsers(text);
+    const [people, before] = [peopleOf(old), peopleOf(current)];
+    const both = [...people.keys()].filter((username) => before.has(username));
+    const rest = (doc: Document.Parsed, username: string) => JSON.stringify(entryOf(doc, username).items.filter((pair) => !KEY_ORDER.includes(keyName(pair.key))).map((pair) => [keyName(pair.key), pair.value]));
+    return {
+      people: [...people.values()],
+      passwords: both.filter((username) => entryOf(old, username).get("password") !== entryOf(current, username).get("password")),
+      others: both.filter((username) => rest(old, username) !== rest(current, username)),
+    };
+  }
+
+  /** Puts a backup back, word for word, keeping a backup of what it replaces like any other change. */
+  restore(expectedVersion: string, id: string): Promise<UsersSnapshot> {
+    return this.#replace(expectedVersion, async () => {
+      const text = await this.#backupText(id);
+      if (text === undefined) throw new NotFoundError("That backup is gone.");
+      return text;
+    });
+  }
+
+  /** Reads one of the backups, and nothing else, whatever the ID holds. */
+  async #backupText(id: string): Promise<string | undefined> {
+    if (!backupTime(id)) return undefined;
+    try {
+      return await readFile(join(this.backupDir, id), "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  }
+
+  /** Runs in turn, as `change` describes. `make` returns the new text, given the old. */
+  #replace(expectedVersion: string, make: (text: string) => Promise<string>, beforeWrite?: () => void): Promise<UsersSnapshot> {
+    const run = this.#lock.then(() => this.#write(expectedVersion, make, beforeWrite));
     this.#lock = run.catch(() => undefined);
     return run;
   }
 
-  async #change(expectedVersion: string, edit: Edit, beforeWrite?: () => void): Promise<UsersSnapshot> {
+  async #write(expectedVersion: string, make: (text: string) => Promise<string>, beforeWrite?: () => void): Promise<UsersSnapshot> {
     const handle = await this.#open(this.path, "r+");
     try {
       const { text, bytes, version, mtimeMs } = await readWithVersion(handle);
       if (version !== expectedVersion) throw new ConflictError();
 
-      const doc = parseUsers(text);
-      edit(doc, peopleOf(doc));
-      const next = doc.toString(STRINGIFY_OPTIONS);
+      const next = await make(text);
       // Parsed again from text, so what is checked is exactly what Authelia will read.
       const people = peopleOf(parseUsers(next));
 
@@ -176,6 +248,13 @@ export class UsersFile {
       await unlink(join(this.backupDir, name));
     }
   }
+}
+
+/** When a backup was made, by its file's name. Undefined for the name of any other file. */
+function backupTime(name: string): Date | undefined {
+  const parts = /^users-(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})-(\d{3}Z)(?:-\d+)?\.yml$/.exec(name);
+  const time = parts && new Date(`${parts[1]}:${parts[2]}:${parts[3]}.${parts[4]}`);
+  return time && !Number.isNaN(time.getTime()) ? time : undefined;
 }
 
 /**

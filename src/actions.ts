@@ -22,6 +22,7 @@ const ACTIONS: Record<string, string> = {
   "delete-passkeys": "Removed all passkeys for {who}",
   "delete-totp": "Removed the authenticator app for {who}",
   "delete-factor": "Removed “{detail}” for {who}",
+  restore: "Restored the accounts from {detail}",
   "lift-ban": "Lifted the ban on {who}",
 };
 

@@ -151,6 +151,31 @@ export interface Link {
   expires: Date | undefined;
 }
 
+export interface Backup {
+  id: string;
+  time: Date;
+}
+
+export interface BackupContents {
+  people: Omit<Person, "version">[];
+  /** The usernames of those who would get an earlier password back. */
+  passwords: string[];
+  /** The usernames of those for whom something this app doesn't show would change. */
+  others: string[];
+}
+
+export interface Backups {
+  /** What restoring one leaves as it is, and what someone who comes back is missing, in words for the page that confirms it. */
+  readonly leaves: string;
+  readonly missing: string;
+  /** Newest first. */
+  list(): Promise<Backup[]>;
+  /** Undefined when there is no such backup. */
+  read(id: string): Promise<BackupContents | undefined>;
+  /** Replaces every account with those in a backup. Takes the directory's version. */
+  restore(id: string, version: string): Promise<void>;
+}
+
 /**
  * An adapter. Reads throw ProviderError when the provider can't be read at
  * all. Every change to a person is given the version its page was drawn
@@ -174,6 +199,8 @@ export interface Provider {
   signIns(person: Person, page: number): Promise<SignInPage | undefined>;
   add(person: NewPerson, version: string): Promise<Outcome>;
   update(person: Person, details: Details, version: string): Promise<void>;
+  /** The accounts as they were before earlier changes, to go back to. Left out where the provider's own backups are the way back. */
+  readonly backups?: Backups;
   /** Changes the groups of several people at once, all or nothing. Left out where the provider takes them one at a time. */
   updateGroups?(changes: { person: Person; groups: string[] }[], version: string): Promise<void>;
   setPassword(person: Person, password: string, temporary: boolean, version: string): Promise<void>;

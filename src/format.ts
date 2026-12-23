@@ -52,6 +52,11 @@ export function day(value: string, now: Date): string {
   return value.slice(0, 4) === dayOf(now).slice(0, 4) ? monthDay.format(date) : monthDayYear.format(date);
 }
 
+/** A time that must still read right much later, as in the log. */
+export function stamp(date: Date): string {
+  return `${monthDayYear.format(date)} at ${clock.format(date)}`;
+}
+
 /** The whole date and time, for a hover title. */
 export function fullTime(date: Date): string {
   return full.format(date);
