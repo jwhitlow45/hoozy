@@ -50,6 +50,7 @@ const SIZES = [
   { width: 320, height: 568 },
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
+  { width: 844, height: 390 },
 ];
 const ENGINES = [
   { name: "chromium", browser: chromium },
