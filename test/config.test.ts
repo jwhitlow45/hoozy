@@ -70,10 +70,13 @@ test("the port must be a whole number from 1 to 65535", () => {
 });
 
 test("the admin and the origins are required", () => {
-  for (const name of ["PROVIDER", "PUBLIC_ORIGIN", "ADMIN_USER", "OIDC_ISSUER"]) {
+  for (const name of ["PROVIDER", "PUBLIC_ORIGIN", "OIDC_ISSUER"]) {
     refused({ [name]: undefined }, new RegExp(`${name} is required`));
     refused({ [name]: "  " }, new RegExp(`${name} is required`));
   }
+  refused({ ADMIN_USER: " " }, /ADMIN_USER or ADMIN_GROUP is required/);
+  refused({ ADMIN_USER: undefined, ADMIN_GROUP: "admins", ADMIN_SUB: "abc" }, /ADMIN_SUB needs ADMIN_USER/);
+  assert.equal(loadConfig(env({ ADMIN_USER: undefined, ADMIN_GROUP: "admins" })).adminGroup, "admins");
 });
 
 test("the provider must be a known one, and each kind reads its own settings", () => {

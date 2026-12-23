@@ -13,7 +13,6 @@ import { addPerson, removePerson, setDisabled, setPasswordHash, updateDetails, t
  */
 
 export interface AutheliaSettings {
-  adminUser: string;
   users: UsersFile;
   db: AutheliaDb;
   notificationFile: string;
@@ -36,14 +35,12 @@ export class Authelia implements Provider {
     asksForFactor: true,
     deleteWarning: "Apps that know people by their Authelia ID will treat anyone added later with this username as someone new. To keep their app accounts, disable this person instead.",
   };
-  readonly #admin: string;
   readonly #users: UsersFile;
   readonly #db: AutheliaDb;
   readonly #notificationFile: string;
   readonly #log: (message: string) => void;
 
   constructor(settings: AutheliaSettings) {
-    this.#admin = settings.adminUser;
     this.#users = settings.users;
     this.#db = settings.db;
     this.#notificationFile = settings.notificationFile;
@@ -106,7 +103,7 @@ export class Authelia implements Provider {
       const { username, displayname, email, groups } = person;
       await this.#change(version, addPerson({ username, displayname, email, groups, passwordHash }), () => {
         try {
-          cleared = this.#db.forgetPerson(username, this.#admin);
+          cleared = this.#db.forgetPerson(username);
         } catch (error) {
           failed = error as Error;
           throw error;
@@ -131,33 +128,33 @@ export class Authelia implements Provider {
   }
 
   async setDisabled({ username }: Person, disabled: boolean, version: string): Promise<void> {
-    await this.#change(version, setDisabled(username, disabled, this.#admin));
+    await this.#change(version, setDisabled(username, disabled));
   }
 
   /** Authelia's records of them go too, so the database must be writable before the account is removed, or they would be left behind. */
   async remove({ username }: Person, version: string): Promise<Outcome> {
     if (!this.#database().writable) throw new ProviderError("Authelia’s database can’t be changed right now, so nothing was deleted.");
-    await this.#change(version, removePerson(username, this.#admin));
+    await this.#change(version, removePerson(username));
     try {
-      return { detail: rowsDetail(this.#db.forgetPerson(username, this.#admin)) };
+      return { detail: rowsDetail(this.#db.forgetPerson(username)) };
     } catch (error) {
       this.#log(`delete ${username}: Authelia's records left behind: ${(error as Error).message}`);
       return { note: "but Authelia’s records of them could not be removed. Adding this username again clears them", detail: "Authelia's records left behind" };
     }
   }
 
-  async removeFactor({ username }: Person, id: string): Promise<Factor> {
+  async removeFactor({ username }: Person, id: string, keepOne: boolean): Promise<Factor> {
     const factor = this.#factors(username).find((f) => f.id === id);
     if (!factor) throw new NotFoundError("That second factor is already gone.");
     this.#write(() => {
-      if (factor.kind === "totp") this.#db.deleteTotp(username, this.#admin);
-      else this.#db.deletePasskey(username, Number(id), this.#admin);
+      if (factor.kind === "totp") this.#db.deleteTotp(username, keepOne);
+      else this.#db.deletePasskey(username, Number(id), keepOne);
     });
     return factor;
   }
 
-  async removePasskeys({ username }: Person): Promise<number> {
-    return this.#write(() => this.#db.deleteAllPasskeys(username, this.#admin));
+  async removePasskeys({ username }: Person, keepOne: boolean): Promise<number> {
+    return this.#write(() => this.#db.deleteAllPasskeys(username, keepOne));
   }
 
   async liftBan(kind: Ban["kind"], id: string): Promise<string> {

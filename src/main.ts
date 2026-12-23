@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { Admins } from "./admins.ts";
 import { createApp } from "./app.ts";
 import { AppsFileError, loadApps } from "./apps.ts";
 import { AuditLog } from "./audit.ts";
@@ -20,6 +21,9 @@ let apps;
 try {
   config = loadConfig();
   apps = loadApps(config.appsFile);
+  const { adminGroup } = config;
+  const shared = apps.all.find((app) => app.group === adminGroup);
+  if (shared) throw new ConfigError(`ADMIN_GROUP is also the group for ${shared.name}, so letting someone into it would make them an admin`);
 } catch (error) {
   if (error instanceof ConfigError) {
     console.error(`config: ${error.message}`);
@@ -39,7 +43,7 @@ if (config.secondFactorAmr === undefined) {
 const sessions = new SessionStore();
 const handler = createApp({
   publicOrigin: config.publicOrigin,
-  adminUser: config.adminUser,
+  admins: new Admins({ user: config.adminUser, sub: config.adminSub, group: config.adminGroup }),
   provider: createProvider(config, (message) => console.error(message)),
   apps,
   audit: new AuditLog(config.dataDir),
@@ -50,8 +54,6 @@ const handler = createApp({
     algorithm: config.oidcAlgorithm,
     secondFactorAmr: config.secondFactorAmr,
     redirectUri: `${config.publicOrigin}/auth/callback`,
-    adminUser: config.adminUser,
-    adminSub: config.adminSub,
   }),
   sessions,
   stylesheet: readFileSync(new URL("./style.css", import.meta.url)),

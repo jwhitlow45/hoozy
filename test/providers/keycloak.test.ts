@@ -187,7 +187,7 @@ function withKeycloak(name: string, run: (started: Started) => Promise<void>): v
       res.writeHead(status, { "content-type": "application/json" }).end(body === undefined ? undefined : JSON.stringify(body));
     });
     const logged: string[] = [];
-    const another: Started["another"] = (settings) => new Keycloak({ url: `http://127.0.0.1:${port}`, realm: "home", clientId: "accounts", clientSecret: SECRET, adminUser: "alex", log: (message) => logged.push(message), ...settings });
+    const another: Started["another"] = (settings) => new Keycloak({ url: `http://127.0.0.1:${port}`, realm: "home", clientId: "accounts", clientSecret: SECRET, log: (message) => logged.push(message), ...settings });
     const provider = another({});
     try {
       await run({ keycloak, provider, logged, another, find: async (username) => (await provider.directory()).people.find((person) => person.username === username)! });
@@ -313,7 +313,7 @@ withKeycloak("a change that stops half way says so, and takes access away before
 
   const [first, second] = [keycloak.enroll(robin, "webauthn"), keycloak.enroll(robin, "webauthn-passwordless")];
   keycloak.refuse = new RegExp(`credentials/${second}$`);
-  await assert.rejects(provider.removePasskeys(person), says(/^Only 1 of 2 were removed\./));
+  await assert.rejects(provider.removePasskeys(person, false), says(/^Only 1 of 2 were removed\./));
   assert.ok(!robin.credentials.some(({ id }) => id === first));
 });
 
@@ -324,11 +324,11 @@ withKeycloak("the admin is checked against what they have now, and recovery code
   const codes = keycloak.enroll(alex, "recovery-authn-codes");
   const admin = await find("alex");
   assert.deepEqual((await provider.details(admin)).factors?.map(({ kind, name }) => [kind, name]), [["totp", "Authenticator app"], ["passkey", "Blue key"], ["other", "Recovery codes"]]);
-  await provider.removeFactor(admin, app);
-  await assert.rejects(provider.removeFactor(admin, key), LockoutError);
-  await assert.rejects(provider.removePasskeys(admin), LockoutError);
-  await provider.removeFactor(admin, codes);
-  await assert.rejects(provider.removeFactor(admin, "password"), NotFoundError, "a password is not a second factor");
+  await provider.removeFactor(admin, app, true);
+  await assert.rejects(provider.removeFactor(admin, key, true), LockoutError);
+  await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
+  await provider.removeFactor(admin, codes, true);
+  await assert.rejects(provider.removeFactor(admin, "password", true), NotFoundError, "a password is not a second factor");
   assert.deepEqual(alex.credentials.map(({ id }) => id), [key]);
   await assert.rejects(provider.setDisabled(admin, true, "old"), ConflictError);
 });

@@ -22,10 +22,16 @@ export const LOGIN_MS = 10 * 60 * 1000;
 const MAX_SESSIONS = 200;
 const MAX_LOGINS = 50;
 
-export interface SignedInUser {
+/** Who the provider says signed in. */
+export interface Identity {
   sub: string;
   username: string;
-  name: string;
+}
+
+/** An admin, as found in the provider's directory when they signed in. */
+export interface SignedInUser extends Identity {
+  /** The provider's own ID for them, so someone else who takes over their username is not them. */
+  id: string;
 }
 
 export interface Flash {

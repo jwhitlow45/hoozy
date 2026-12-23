@@ -9,10 +9,12 @@ export interface Config {
   port: number;
   /** The one origin the browser uses. Every POST must carry it as Origin. */
   publicOrigin: string;
-  /** The only user who may sign in, by their username at the provider. */
-  adminUser: string;
-  /** When set, the subject the admin's ID token must carry as well. */
+  /** The main admin, by their username at the provider. */
+  adminUser: string | undefined;
+  /** When set, the subject the main admin's ID token must carry as well. */
   adminSub: string | undefined;
+  /** Everyone in this group is an admin too. At least one of the two is set. */
+  adminGroup: string | undefined;
   oidcIssuer: string;
   oidcClientId: string;
   oidcClientSecret: string;
@@ -140,6 +142,12 @@ export function loadConfig(env: Env = process.env): Config {
   const oidcAlgorithm = optional(env, "OIDC_ID_TOKEN_ALG") ?? "RS256";
   if (!ALGORITHMS.includes(oidcAlgorithm)) throw new ConfigError(`OIDC_ID_TOKEN_ALG must be one of ${ALGORITHMS.join(", ")}`);
 
+  const adminUser = optional(env, "ADMIN_USER");
+  const adminSub = optional(env, "ADMIN_SUB");
+  const adminGroup = optional(env, "ADMIN_GROUP");
+  if (!adminUser && !adminGroup) throw new ConfigError("ADMIN_USER or ADMIN_GROUP is required");
+  if (adminSub && !adminUser) throw new ConfigError("ADMIN_SUB needs ADMIN_USER");
+
   const amr = optional(env, "SECOND_FACTOR_AMR")?.split(/[\s,]+/).filter(Boolean);
   const oidcIssuer = issuer("OIDC_ISSUER", required(env, "OIDC_ISSUER"));
   const oidcClientId = optional(env, "OIDC_CLIENT_ID") ?? "accounts";
@@ -149,8 +157,9 @@ export function loadConfig(env: Env = process.env): Config {
     host: env.HOST ?? "0.0.0.0",
     port,
     publicOrigin: origin("PUBLIC_ORIGIN", required(env, "PUBLIC_ORIGIN")),
-    adminUser: required(env, "ADMIN_USER"),
-    adminSub: optional(env, "ADMIN_SUB"),
+    adminUser,
+    adminSub,
+    adminGroup,
     oidcIssuer,
     oidcClientId,
     oidcClientSecret,

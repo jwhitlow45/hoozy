@@ -1,10 +1,12 @@
 import * as client from "openid-client";
-import type { SignedInUser } from "./session.ts";
+import type { Identity } from "./session.ts";
 
 /**
  * Sign-in through the provider with OpenID Connect: the authorization code
  * flow with PKCE (S256), state and nonce, as a confidential client that sends
- * its secret with HTTP Basic auth. Nothing here knows which provider it is.
+ * its secret with HTTP Basic auth. Nothing here knows which provider it is,
+ * or who is an admin: it proves who someone is, and app.ts decides whether
+ * they may come in.
  *
  * openid-client checks the ID token's issuer, audience, expiry, issue time
  * and nonce. Non-repudiation checks are turned on as well, so it also checks
@@ -42,7 +44,7 @@ export interface LoginStart extends PendingChecks {
 /** What the app needs from a sign-in provider. The development server swaps in its own. */
 export interface Login {
   begin(): Promise<LoginStart>;
-  finish(callbackUrl: URL, checks: PendingChecks): Promise<SignedInUser>;
+  finish(callbackUrl: URL, checks: PendingChecks): Promise<Identity>;
 }
 
 export interface OidcSettings {
@@ -54,8 +56,6 @@ export interface OidcSettings {
   algorithm: string;
   /** Any one of these in `amr` proves a second factor. Undefined turns the check off. */
   secondFactorAmr: string[] | undefined;
-  adminUser: string;
-  adminSub: string | undefined;
 }
 
 export class OidcLogin implements Login {
@@ -108,7 +108,7 @@ export class OidcLogin implements Login {
     return { url, state, nonce, codeVerifier };
   }
 
-  async finish(callbackUrl: URL, checks: PendingChecks): Promise<SignedInUser> {
+  async finish(callbackUrl: URL, checks: PendingChecks): Promise<Identity> {
     const config = await this.#configuration();
     let tokens;
     try {
@@ -133,18 +133,10 @@ export class OidcLogin implements Login {
     if (accepted !== undefined && !(Array.isArray(amr) && accepted.some((value) => amr.includes(value)))) {
       throw new LoginRefused("Sign in with a second factor, such as a passkey.");
     }
-    if (this.#settings.adminSub !== undefined && claims.sub !== this.#settings.adminSub) {
-      throw new LoginRefused("Only the admin can use this page.");
-    }
 
     const info = await client.fetchUserInfo(config, tokens.access_token, claims.sub);
-    // The provider's own access policy should refuse everyone else already.
-    // This is the app's own check, in case that policy is ever changed or
-    // was never made.
-    if (info.preferred_username !== this.#settings.adminUser) {
-      throw new LoginRefused("Only the admin can use this page.");
-    }
-    const name = typeof info.name === "string" && info.name ? info.name : info.preferred_username;
-    return { sub: claims.sub, username: info.preferred_username, name };
+    const username = info.preferred_username;
+    if (typeof username !== "string" || !username) throw new LoginRefused("The answer had no username.");
+    return { sub: claims.sub, username };
   }
 }

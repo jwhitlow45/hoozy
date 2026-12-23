@@ -40,8 +40,7 @@ export interface SignIn {
   time: Date | undefined;
   successful: boolean;
   banned: boolean;
-  /** In words, such as Password or Passkey. */
-  /** How they signed in, or to what where the provider says only that. */
+  /** How they signed in, such as Password or Passkey, or to what where the provider says only that. */
   method: string;
   ip: string;
 }
@@ -162,10 +161,10 @@ export interface Provider {
   signInLink?(person: Person): Promise<Link>;
   setDisabled(person: Person, disabled: boolean, version: string): Promise<void>;
   remove(person: Person, version: string): Promise<Outcome>;
-  /** Removes one factor and returns it, for the audit log. */
-  removeFactor(person: Person, id: string): Promise<Factor>;
-  /** Removes every passkey and returns how many there were. */
-  removePasskeys(person: Person): Promise<number>;
+  /** Removes one factor and returns it, for the audit log. With `keepOne`, throws LockoutError rather than leave them with none that lasts. */
+  removeFactor(person: Person, id: string, keepOne: boolean): Promise<Factor>;
+  /** Removes every passkey and returns how many there were. `keepOne` as above. */
+  removePasskeys(person: Person, keepOne: boolean): Promise<number>;
   /** Lifts a ban and returns the username or address it was on. */
   liftBan(kind: Ban["kind"], id: string): Promise<string>;
 }

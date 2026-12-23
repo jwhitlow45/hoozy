@@ -9,21 +9,20 @@ import { Keycloak } from "./keycloak.ts";
 import { PocketId } from "./pocket-id.ts";
 
 /** The adapter for the configured provider. */
-export function createProvider({ provider, adminUser, dataDir }: Config, log: (message: string) => void): Provider {
+export function createProvider({ provider, dataDir }: Config, log: (message: string) => void): Provider {
   switch (provider.kind) {
     case "authelia":
       return new Authelia({
-        adminUser,
         users: new UsersFile(provider.usersFile, join(dataDir, "backups")),
         db: new AutheliaDb(provider.database),
         notificationFile: provider.notificationFile,
         log,
       });
     case "authentik":
-      return new Authentik({ ...provider, adminUser, log });
+      return new Authentik({ ...provider, log });
     case "keycloak":
-      return new Keycloak({ ...provider, adminUser, log });
+      return new Keycloak({ ...provider, log });
     case "pocket-id":
-      return new PocketId({ ...provider, adminUser, log });
+      return new PocketId({ ...provider, log });
   }
 }

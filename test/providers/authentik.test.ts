@@ -191,7 +191,7 @@ function withAuthentik(name: string, run: (started: Started) => Promise<void>): 
       res.writeHead(status, { "content-type": "application/json" }).end(body === undefined ? undefined : JSON.stringify(body));
     });
     const logged: string[] = [];
-    const provider = new Authentik({ url: `http://127.0.0.1:${port}`, token: TOKEN, adminUser: "alex", log: (message) => logged.push(message) });
+    const provider = new Authentik({ url: `http://127.0.0.1:${port}`, token: TOKEN, log: (message) => logged.push(message) });
     try {
       await run({ authentik, provider, logged, find: async (username) => (await provider.directory()).people.find((person) => person.username === username)! });
     } finally {
@@ -297,19 +297,19 @@ withAuthentik("kinds of second factor that share an ID are told apart", async ({
   assert.deepEqual(factors.map(({ kind, name }) => `${kind} ${name}`), ["passkey My webauthn", "totp My totp", "other My static", "other My duo", "other My sms", "other My email", "other My carrier_pigeon", "passkey webauthn Device"]);
   assert.deepEqual([factors[0]!.lastUsedAt, factors.at(-1)!.lastUsedAt], [null, new Date("2026-12-23T02:52:54.655Z")]);
 
-  assert.equal((await provider.removeFactor(person, factors[3]!.id)).name, "My duo");
+  assert.equal((await provider.removeFactor(person, factors[3]!.id, false)).name, "My duo");
   assert.equal(authentik.seen.at(-1), "DELETE /authenticators/admin/duo/1/");
-  await assert.rejects(provider.removeFactor(person, factors[6]!.id), says(/Remove it in authentik/));
-  await assert.rejects(provider.removeFactor(person, "1"), NotFoundError);
+  await assert.rejects(provider.removeFactor(person, factors[6]!.id, false), says(/Remove it in authentik/));
+  await assert.rejects(provider.removeFactor(person, "1", false), NotFoundError);
 });
 
 withAuthentik("recovery codes are not enough for the admin to get back in with", async ({ authentik, provider, find }) => {
   const alex = await find("alex");
   authentik.enroll(Number(alex.id), "webauthn");
   authentik.enroll(Number(alex.id), "static");
-  await assert.rejects(provider.removePasskeys(alex), LockoutError);
+  await assert.rejects(provider.removePasskeys(alex, true), LockoutError);
   authentik.enroll(Number(alex.id), "totp");
-  assert.equal(await provider.removePasskeys(alex), 1);
+  assert.equal(await provider.removePasskeys(alex, true), 1);
 });
 
 withAuthentik("someone with only a text message code has a second factor", async ({ authentik, provider }) => {
@@ -325,7 +325,7 @@ withAuthentik("a removal that stops halfway says so", async ({ authentik, provid
   const { pk } = authentik.addUser("guest");
   for (let i = 0; i < 3; i++) authentik.enroll(pk, "webauthn");
   authentik.before = (line) => (line === "DELETE /authenticators/admin/webauthn/2/" ? no(500) : undefined);
-  await assert.rejects(provider.removePasskeys(await find("guest")), says(/^Only 1 of 3 were removed/));
+  await assert.rejects(provider.removePasskeys(await find("guest"), false), says(/^Only 1 of 3 were removed/));
   assert.deepEqual(logged, []);
 });
 

@@ -97,7 +97,7 @@ test("recovery codes don't count as the admin's way back in", async () => {
     const session = own.signIn();
     const admin = (await provider.directory()).people.find((p) => p.username === "alex")!;
     const [passkey, other] = (await provider.details(admin)).factors!;
-    await provider.removeFactor(admin, other!.id);
+    await provider.removeFactor(admin, other!.id, true);
     provider.enroll("alex", "Recovery codes", "other");
     const codes = (await provider.details(admin)).factors!.find((factor) => factor.kind === "other")!;
     const page = await request(own.port, { path: "/people/alex", headers: cookieFor(session) });
@@ -118,11 +118,11 @@ test("changes run one at a time, so two at once can't take the admin's last two 
   // As slow between its check and its write as a provider across a network.
   const remove = provider.removeFactor.bind(provider);
   let running = 0;
-  provider.removeFactor = async (person, id) => {
+  provider.removeFactor = async (person, id, keepOne) => {
     assert.equal(++running, 1);
     await new Promise((resolve) => setTimeout(resolve, 20));
     running--;
-    return remove(person, id);
+    return remove(person, id, keepOne);
   };
   const own = await startApp({ provider });
   try {

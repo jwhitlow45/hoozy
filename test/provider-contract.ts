@@ -111,26 +111,23 @@ export async function checkProvider(provider: Provider, options: ContractOptions
     if (summary?.passkeys !== undefined) assert.equal(summary.passkeys, 2);
     if (summary?.totp !== undefined) assert.equal(summary.totp, true);
     const totp = factors.find((factor) => factor.kind === "totp")!;
-    assert.equal((await provider.removeFactor(person, totp.id)).id, totp.id);
-    await assert.rejects(provider.removeFactor(person, totp.id), NotFoundError);
+    assert.equal((await provider.removeFactor(person, totp.id, false)).id, totp.id);
+    await assert.rejects(provider.removeFactor(person, totp.id, false), NotFoundError);
     const other = await add("contract-two");
-    await assert.rejects(provider.removeFactor(other, factors.find((factor) => factor.kind === "passkey")!.id), NotFoundError, "only from the person it belongs to");
-    assert.equal(await provider.removePasskeys(person), 2);
-    await assert.rejects(provider.removePasskeys(person), NotFoundError);
+    await assert.rejects(provider.removeFactor(other, factors.find((factor) => factor.kind === "passkey")!.id, false), NotFoundError, "only from the person it belongs to");
+    assert.equal(await provider.removePasskeys(person, false), 2);
+    await assert.rejects(provider.removePasskeys(person, false), NotFoundError);
     assert.deepEqual((await provider.details(person)).factors, []);
 
     const admin = await one(options.adminUser);
     if ((await provider.details(admin)).factors?.length === 0) await options.enroll(admin, { passkeys: 1, totp: false });
     const kept = (await provider.details(admin)).factors ?? [];
-    if (kept.every((factor) => factor.kind === "passkey")) await assert.rejects(provider.removePasskeys(admin), LockoutError);
-    if (kept.length === 1) await assert.rejects(provider.removeFactor(admin, kept[0]!.id), LockoutError);
+    if (kept.every((factor) => factor.kind === "passkey")) await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
+    if (kept.length === 1) await assert.rejects(provider.removeFactor(admin, kept[0]!.id, true), LockoutError);
     assert.equal((await provider.details(admin)).factors?.length, kept.length, "the admin's last way in stays");
   }
 
-  // --------------------------------------------------------- the admin, bans
-  const admin = await one(options.adminUser);
-  await assert.rejects(provider.setDisabled(admin, true, admin.version), LockoutError);
-  await assert.rejects(provider.remove(admin, admin.version), LockoutError);
+  // --------------------------------------------------------- bans
   await assert.rejects(provider.liftBan("user", "999999"), NotFoundError);
 
   // --------------------------------------------------------------- deleting

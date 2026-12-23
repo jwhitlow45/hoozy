@@ -1,7 +1,8 @@
+import type { Admins } from "./admins.ts";
 import type { AppList } from "./apps.ts";
 import type { AuditEntry } from "./audit.ts";
 import { ago, at, capitalize, fullTime, plural } from "./format.ts";
-import { lasts } from "./guard.ts";
+import { lasts, mustKeep } from "./guard.ts";
 import { Html, html, type Part } from "./html.ts";
 import { groupIcon } from "./icons.ts";
 import type { Ban, Code, Factor, Features, Link, Overview, Person, PersonDetails, Summary } from "./provider.ts";
@@ -18,12 +19,13 @@ import { PASSWORD_MIN } from "./validate.ts";
 
 const FRESH_CODE_MS = 15 * 60 * 1000;
 
-/** The same on every page: the provider, by name and by what it can do, and the apps. */
+/** The same on every page: the provider, by name and by what it can do, the apps, and who is an admin. */
 export interface Site {
   /** The provider's name, such as Authelia. */
   name: string;
   features: Features;
   apps: AppList;
+  admins: Admins;
 }
 
 interface Frame {
@@ -176,7 +178,8 @@ export interface HomeData {
   people: Person[];
   overview: Overview;
   recent: AuditEntry[];
-  adminUser: string;
+  /** The username of the admin at the page. */
+  me: string;
   now: Date;
 }
 
@@ -196,7 +199,7 @@ ${fresh && code}
 </div>
 ${problemNotice(overview.problem)}
 <ul class="card people">
-${data.people.map((person) => personRow(site, person, overview, data.adminUser, now))}
+${data.people.map((person) => personRow(site, person, overview, data.me, now))}
 </ul>
 </section>
 ${!fresh && code}
@@ -214,12 +217,12 @@ function factorFacts(summary: Summary | undefined): Part[] {
   return [passkeys !== undefined && passkeys > 0 && plural(passkeys, "passkey"), passkeys === 0 && totp === undefined && "No passkey", totp && "Authenticator app"];
 }
 
-function personRow(site: Site, person: Person, overview: Overview, adminUser: string, now: Date): Html {
+function personRow(site: Site, person: Person, overview: Overview, me: string, now: Date): Html {
   const summary = overview.summaries.get(person.username);
   const failures = summary?.failuresToday ?? 0;
   return html`<li><a class="person" href="${personPath(person.username)}">
 <span class="person-text">
-<span class="person-name"><span class="name">${person.displayname}</span>${badges(person, adminUser)}</span>
+<span class="person-name"><span class="name">${person.displayname}</span>${badges(site, person, me)}</span>
 ${dots([token(person.username), person.email && token(person.email)])}
 ${dots([
   ...factorFacts(summary),
@@ -233,8 +236,9 @@ ${chips("Groups", groupChips(site, person.groups))}
 </a></li>`;
 }
 
-function badges(person: Person, adminUser: string): Html {
-  return html`${person.username === adminUser && html` <span class="badge">You</span>`}${person.disabled && html` <span class="badge warn">Disabled</span>`}`;
+function badges({ admins }: Site, person: Person, me: string): Html {
+  const role = person.username === me ? "You" : admins.includes(person) && "Admin";
+  return html`${role && html` <span class="badge">${role}</span>`}${person.disabled && html` <span class="badge warn">Disabled</span>`}`;
 }
 
 /** The newest message the provider would have mailed, which holds the code someone needs to change a second factor. */
@@ -273,6 +277,7 @@ ${session && writable && html`<form method="post" action="/bans/${ban.kind}/${ba
 /** Each kind of change in words, given who it was for. */
 const ACTIONS: Record<string, (who: Part, entry: AuditEntry) => Part> = {
   "sign-in": () => "Signed in",
+  "sign-in-refused": (who) => html`Refused ${who}, who isn’t an admin`,
   "sign-out": () => "Signed out",
   add: (who) => html`Added ${who}`,
   edit: (who) => html`Changed details for ${who}`,
@@ -332,7 +337,8 @@ ${entries.length > LOG_SHOWN && html`<p class="meta">${prose(`Only the latest ${
 export interface PersonData {
   person: Person;
   details: PersonDetails;
-  isAdmin: boolean;
+  /** The username of the admin at the page. */
+  me: string;
   now: Date;
 }
 
@@ -344,6 +350,8 @@ export function factorWord(factor: Pick<Factor, "kind">): string {
 export function personPage(frame: Frame & { session: Session }, site: Site, data: PersonData): Html {
   const { person, details, now } = data;
   const { session } = frame;
+  const self = person.username === data.me;
+  const kept = mustKeep(person.username, data.me, site.admins);
   const groups = groupChips(site, person.groups);
   const apps = site.apps.of(person.groups);
   const none = html`<span class="none">None</span>`;
@@ -351,7 +359,7 @@ export function personPage(frame: Frame & { session: Session }, site: Site, data
     head: html`${back("/", "People")}
 <div class="heading">
 <h1>${person.displayname}</h1>
-${dots([token(person.username), data.isAdmin && "You", person.disabled && html`<span class="bad">Disabled</span>`])}
+${dots([token(person.username), self ? "You" : site.admins.includes(person) && "Admin", person.disabled && html`<span class="bad">Disabled</span>`])}
 </div>`,
     body: html`${problemNotice(details.problem)}
 
@@ -367,14 +375,14 @@ ${site.apps.all.length > 0 && html`<div><dt>Apps</dt><dd>${apps.length > 0 ? chi
 <div class="actions"><a class="button small" href="${personPath(person.username, "/edit")}">Edit</a></div>
 </section>
 
-${site.features.credential === "password" ? passwordCard(person, data.isAdmin) : linkCard(site, person, data.isAdmin, session)}
-${details.factors && factorsCard(site, person, details.factors, data)}
+${site.features.credential === "password" ? passwordCard(person, self) : linkCard(site, person, self, session)}
+${details.factors && factorsCard(site, person, details.factors, data, self, kept)}
 ${details.signIns && signInsCard(details.signIns, now)}
 
 <section class="card" aria-labelledby="account">
 <h2 id="account">Account</h2>
-${data.isAdmin
-  ? html`<p class="meta">${prose("This is your account, so it can’t be disabled or deleted here.")}</p>`
+${kept
+  ? html`<p class="meta">${prose(`This is ${self ? "your" : "the main admin’s"} account, so it can’t be disabled or deleted here.`)}</p>`
   : html`<p class="meta">${prose(person.disabled ? "Disabled. They can’t sign in." : "Disabling stops sign\u2011in until you enable it again.")}</p>
 <div class="actions">
 <form method="post" action="${personPath(person.username, person.disabled ? "/enable" : "/disable")}">${csrfField(session)}<input type="hidden" name="version" value="${person.version}"><button class="button small">${person.disabled ? "Enable" : "Disable"}</button></form>
@@ -385,10 +393,10 @@ ${details.writable && html`<a class="button small danger" href="${personPath(per
   });
 }
 
-function passwordCard(person: Person, isAdmin: boolean): Html {
+function passwordCard(person: Person, self: boolean): Html {
   return html`<section class="card" aria-labelledby="password">
 <h2 id="password">Password</h2>
-<p class="meta">${prose(`Type a new one, or make a temporary one to pass on. ${isAdmin ? "Your" : "Their"} current password stops working.`)}</p>
+<p class="meta">${prose(`Type a new one, or make a temporary one to pass on. ${self ? "Your" : "Their"} current password stops working.`)}</p>
 <div class="actions">
 <a class="button small" href="${personPath(person.username, "/password")}">Set password</a>
 <a class="button small" href="${personPath(person.username, "/temporary-password")}">Make temporary password</a>
@@ -396,21 +404,21 @@ function passwordCard(person: Person, isAdmin: boolean): Html {
 </section>`;
 }
 
-function linkCard(site: Site, person: Person, isAdmin: boolean, session: Session): Html {
+function linkCard(site: Site, person: Person, self: boolean, session: Session): Html {
   return html`<section class="card" aria-labelledby="link">
 <h2 id="link">Sign\u2011in link</h2>
-<p class="meta">${prose(`${site.name} has no passwords. A link signs ${isAdmin ? "you" : "them"} in once, to add a passkey on a new device.`)}</p>
+<p class="meta">${prose(`${site.name} has no passwords. A link signs ${self ? "you" : "them"} in once, to add a passkey on a new device.`)}</p>
 <div class="actions">
 <form method="post" action="${personPath(person.username, "/sign-in-link")}">${csrfField(session)}<button class="button small">Make sign\u2011in link</button></form>
 </div>
 </section>`;
 }
 
-function factorsCard(site: Site, person: Person, factors: Factor[], { details, isAdmin, now }: PersonData): Html {
+function factorsCard(site: Site, person: Person, factors: Factor[], { details, now }: PersonData, self: boolean, kept: boolean): Html {
   const passkeys = factors.filter((factor) => factor.kind === "passkey").length;
-  // What the admin would be left with must be enough to get back in here.
+  // What an admin who must stay one would be left with has to be enough to get back in here.
   const lasting = factors.filter(lasts);
-  const only = isAdmin && lasting.length === 1 ? lasting[0] : undefined;
+  const only = kept && lasting.length === 1 ? lasting[0] : undefined;
   const none = !site.features.asksForFactor
     ? "None yet."
     : person.disabled
@@ -431,8 +439,8 @@ ${details.writable && factor !== only && html`<a class="button small danger" hre
 )}
 ${factors.length === 0 && html`<li class="item"><span class="meta">${prose(none)}</span></li>`}
 </ul>
-${only && html`<p class="meta">${prose(factors.length === 1 ? "This is your only second factor, so it can’t be removed here." : `Your only ${factorWord(only)} can’t be removed here, as the rest can run out.`)}</p>`}
-${details.writable && passkeys > 1 && (!isAdmin || lasting.length > passkeys) && html`<div class="actions"><a class="button small danger" href="${personPath(person.username, "/passkeys/delete")}">Remove all passkeys</a></div>`}
+${only && html`<p class="meta">${prose(factors.length === 1 ? `This is ${self ? "your" : "their"} only second factor, so it can’t be removed here.` : `${self ? "Your" : "Their"} only ${factorWord(only)} can’t be removed here, as the rest can run out.`)}</p>`}
+${details.writable && passkeys > 1 && (!kept || lasting.length > passkeys) && html`<div class="actions"><a class="button small danger" href="${personPath(person.username, "/passkeys/delete")}">Remove all passkeys</a></div>`}
 </section>`;
 }
 
@@ -533,6 +541,7 @@ function accessFields(site: Site, values: AccessFormValues, groupsInUse: string[
   return html`${picker({
     name: "group",
     label: "Groups",
+    ...(site.admins.group !== undefined && { help: `Anyone in ${site.admins.group} can use this page.` }),
     options: groups.map((group) => ({ value: group, name: group, icon: groupIcon(group) })),
     picked: values.groups,
     extra: html`<div class="picker-extra">${field({ name: "newgroups", label: "New group", value: values.newGroups, help: "Separate several with commas.", placeholder: "For example, guests", autocomplete: "off" })}</div>`,

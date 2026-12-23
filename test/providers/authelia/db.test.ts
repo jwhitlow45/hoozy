@@ -89,29 +89,28 @@ test("lifting a ban marks it revoked and expired, as Authelia's CLI does", () =>
 test("deletes one passkey, all passkeys, or TOTP", () => {
   const { fixture, db } = setup();
   const [first] = db.passkeys(LONG);
-  assert.equal(db.deletePasskey(LONG, first!.id, "alex"), "Security key in the kitchen drawer, next to the spare car keys");
-  assert.throws(() => db.deletePasskey(LONG, first!.id, "alex"), NotFoundError);
-  assert.throws(() => db.deletePasskey("robin", db.passkeys(LONG)[0]!.id, "alex"), NotFoundError, "a passkey is deleted only for its own user");
-  assert.equal(db.deleteAllPasskeys(LONG, "alex"), 1);
-  db.deleteTotp(LONG, "alex");
+  assert.equal(db.deletePasskey(LONG, first!.id, false), "Security key in the kitchen drawer, next to the spare car keys");
+  assert.throws(() => db.deletePasskey(LONG, first!.id, false), NotFoundError);
+  assert.throws(() => db.deletePasskey("robin", db.passkeys(LONG)[0]!.id, false), NotFoundError, "a passkey is deleted only for its own user");
+  assert.equal(db.deleteAllPasskeys(LONG, false), 1);
+  db.deleteTotp(LONG, false);
   assert.equal(count(fixture.dbFile, `SELECT COUNT(*) AS n FROM webauthn_credentials WHERE username = '${LONG}'`), 0);
   assert.equal(count(fixture.dbFile, `SELECT COUNT(*) AS n FROM totp_configurations WHERE username = '${LONG}'`), 0);
 });
 
-test("the lockout guard keeps the admin's last second factor", () => {
+test("someone who must keep one is left with their last second factor", () => {
   const { fixture, db } = setup();
   const [bitwarden, yubikey] = db.passkeys("alex");
-  assert.throws(() => db.deleteAllPasskeys("alex", "alex"), LockoutError, "all passkeys and no TOTP");
-  db.deletePasskey("alex", bitwarden!.id, "alex");
-  assert.throws(() => db.deletePasskey("alex", yubikey!.id, "alex"), LockoutError, "the last one");
-  assert.throws(() => db.forgetPerson("alex", "alex"), LockoutError);
+  assert.throws(() => db.deleteAllPasskeys("alex", true), LockoutError, "all passkeys and no TOTP");
+  db.deletePasskey("alex", bitwarden!.id, true);
+  assert.throws(() => db.deletePasskey("alex", yubikey!.id, true), LockoutError, "the last one");
   assert.equal(count(fixture.dbFile, "SELECT COUNT(*) AS n FROM webauthn_credentials WHERE username = 'alex'"), 1);
   // With TOTP set up, the last passkey may go, but then TOTP may not.
   const raw = new DatabaseSync(fixture.dbFile);
   raw.prepare("INSERT INTO totp_configurations (username, secret) VALUES ('alex', X'00')").run();
   raw.close();
-  db.deletePasskey("alex", yubikey!.id, "alex");
-  assert.throws(() => db.deleteTotp("alex", "alex"), LockoutError);
+  db.deletePasskey("alex", yubikey!.id, true);
+  assert.throws(() => db.deleteTotp("alex", true), LockoutError);
 });
 
 test("forgetting a person empties every table Authelia keeps about them, but not their history", () => {
@@ -121,7 +120,7 @@ test("forgetting a person empties every table Authelia keeps about them, but not
   const before = recordsOf(fixture.dbFile, "robin", "11111111-1111-4111-8111-111111111111");
   for (const [table, rows] of before) assert.ok(rows > 0, `the fixture fills ${table}`);
 
-  const removed = db.forgetPerson("robin", "alex");
+  const removed = db.forgetPerson("robin");
   assert.equal(removed.get("user_opaque_identifier"), 1);
   assert.equal(removed.get("webauthn_credentials"), 1);
   for (const [table, rows] of recordsOf(fixture.dbFile, "robin", "11111111-1111-4111-8111-111111111111")) {
@@ -137,10 +136,10 @@ test("refuses every write when the schema is not version 29, and changes nothing
   assert.equal(db.schemaVersion(), 30);
   const before = count(fixture.dbFile, "SELECT COUNT(*) AS n FROM webauthn_credentials");
   const [passkey] = db.passkeys(LONG);
-  assert.throws(() => db.deletePasskey(LONG, passkey!.id, "alex"), (e: unknown) => e instanceof SchemaError && e.version === 30);
-  assert.throws(() => db.deleteAllPasskeys(LONG, "alex"), SchemaError);
-  assert.throws(() => db.deleteTotp(LONG, "alex"), SchemaError);
-  assert.throws(() => db.forgetPerson(LONG, "alex"), SchemaError);
+  assert.throws(() => db.deletePasskey(LONG, passkey!.id, false), (e: unknown) => e instanceof SchemaError && e.version === 30);
+  assert.throws(() => db.deleteAllPasskeys(LONG, false), SchemaError);
+  assert.throws(() => db.deleteTotp(LONG, false), SchemaError);
+  assert.throws(() => db.forgetPerson(LONG), SchemaError);
   assert.throws(() => db.liftBan("user", db.bans()[0]!.id), SchemaError);
   assert.equal(count(fixture.dbFile, "SELECT COUNT(*) AS n FROM webauthn_credentials"), before);
   assert.equal(count(fixture.dbFile, "SELECT COUNT(*) AS n FROM banned_user WHERE revoked = TRUE"), 0);
@@ -148,7 +147,7 @@ test("refuses every write when the schema is not version 29, and changes nothing
 
 test("an older schema is refused the same way", () => {
   const { db } = setup(28);
-  assert.throws(() => db.deleteTotp(LONG, "alex"), SchemaError);
+  assert.throws(() => db.deleteTotp(LONG, false), SchemaError);
 });
 
 test("a missing database file is an error, not a new empty database", () => {

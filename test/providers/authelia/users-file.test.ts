@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { makeFixtureDir } from "../../../fixtures/build.ts";
-import { LockoutError } from "../../../src/guard.ts";
 import { ConflictError, TakenError } from "../../../src/provider.ts";
 import { addPerson, BACKUPS_KEPT, removePerson, setDisabled, setPasswordHash, updateDetails, UsersFile, UsersFileError } from "../../../src/providers/authelia/users-file.ts";
 
@@ -342,21 +341,10 @@ test("adding a name that is taken is refused", async () => {
 test("disabling writes true, and enabling removes the key", async () => {
   const { fixture, file } = setup();
   let { version } = await file.read();
-  ({ version } = await file.change(version, setDisabled("robin", true, "alex")));
+  ({ version } = await file.change(version, setDisabled("robin", true)));
   assert.match(readFileSync(fixture.usersFile, "utf8"), /robin:\n(?:.*\n)*? {4}disabled: true/);
-  await file.change(version, setDisabled("guest", false, "alex"));
+  await file.change(version, setDisabled("guest", false));
   assert.doesNotMatch(readFileSync(fixture.usersFile, "utf8"), /guest:\n(?:(?! {2}\S).*\n)*? {4}disabled/);
-});
-
-test("the lockout guard refuses to disable or delete the admin", async () => {
-  const { fixture, file } = setup();
-  const original = readFileSync(fixture.usersFile, "utf8");
-  const { version } = await file.read();
-  await assert.rejects(file.change(version, setDisabled("alex", true, "alex")), LockoutError);
-  await assert.rejects(file.change(version, removePerson("alex", "alex")), LockoutError);
-  assert.equal(readFileSync(fixture.usersFile, "utf8"), original);
-  // Enabling the admin is fine, and so is anything done to someone else.
-  await file.change(version, removePerson("robin", "alex"));
 });
 
 test("a file that is not valid YAML is never written over", async () => {

@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Admins } from "./admins.ts";
 import type { AppList } from "./apps.ts";
 import type { AuditLog } from "./audit.ts";
-import { LockoutError, refuseDeletingAdmin, refuseDisablingAdmin } from "./guard.ts";
+import { leavesAdmins, LockoutError, mustKeep, refuseLockout } from "./guard.ts";
 import {
   appendCookie,
   clearCookie,
@@ -24,7 +25,7 @@ import * as views from "./views.ts";
 export interface AppDeps {
   /** The origin the browser sees, such as https://accounts.example.com. */
   publicOrigin: string;
-  adminUser: string;
+  admins: Admins;
   provider: Provider;
   apps: AppList;
   audit: AuditLog;
@@ -44,6 +45,10 @@ interface Ctx {
   /** Empty for a GET. */
   form: URLSearchParams;
   ip: string;
+  /** Read for this request, after any change before it was done. */
+  directory: Directory;
+  /** The admin whose session it is, as the directory has them. */
+  me: Person;
 }
 
 type Route = { method: "GET" | "POST"; pattern: RegExp; run: (ctx: Ctx, params: string[]) => Promise<void> };
@@ -54,8 +59,8 @@ export function createApp(deps: AppDeps): Handler {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((message: string) => console.error(message));
   const host = new URL(deps.publicOrigin).host;
-  const { provider, apps: appList, audit, sessions, adminUser } = deps;
-  const site: views.Site = { name: provider.name, features: provider.features, apps: appList };
+  const { provider, apps: appList, audit, sessions, admins } = deps;
+  const site: views.Site = { name: provider.name, features: provider.features, apps: appList, admins };
 
   // ------------------------------------------------------------- helpers
 
@@ -96,25 +101,29 @@ export function createApp(deps: AppDeps): Handler {
    * the name's shape: a username made in the provider itself can be one this
    * app would not create, such as Guest.User, and is still theirs.
    */
-  async function personFrom(raw: string): Promise<{ directory: Directory; person: Person }> {
+  function personIn(directory: Directory, raw: string): Person {
     let username: string;
     try {
       username = decodeURIComponent(raw);
     } catch {
       throw new HttpError(404, "There is no such person.");
     }
-    const directory = await provider.directory();
     const person = directory.people.find((p) => p.username === username);
     if (!person) throw new HttpError(404, "There is no such person.");
-    return { directory, person };
+    return person;
   }
 
   function personPath(username: string, rest = ""): string {
     return `/people/${encodeURIComponent(username)}${rest}`;
   }
 
-  function isAdmin(person: Person): boolean {
-    return person.username === adminUser;
+  function isMe(ctx: Ctx, person: Person): boolean {
+    return person.username === ctx.me.username;
+  }
+
+  /** Whether this person must be left with a second factor. */
+  function keepOne(ctx: Ctx, person: Person): boolean {
+    return mustKeep(person.username, ctx.me.username, admins);
   }
 
   /**
@@ -174,13 +183,12 @@ export function createApp(deps: AppDeps): Handler {
   const post = (pattern: RegExp, run: Route["run"]) => routes.push({ method: "POST", pattern, run });
 
   get(/^\/$/, async (ctx) => {
-    const directory = await provider.directory();
-    const [overview, recent] = await Promise.all([provider.overview(directory), audit.recent(6)]);
-    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people: directory.people, overview, recent, adminUser, now: now() }));
+    const [overview, recent] = await Promise.all([provider.overview(ctx.directory), audit.recent(6)]);
+    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people: ctx.directory.people, overview, recent, me: ctx.me.username, now: now() }));
   });
 
   get(/^\/log$/, async (ctx) => {
-    sendHtml(ctx.res, 200, views.logPage(frame(ctx, "Changes"), await audit.recent(views.LOG_SHOWN + 1), namesOf(await provider.directory()), now()));
+    sendHtml(ctx.res, 200, views.logPage(frame(ctx, "Changes"), await audit.recent(views.LOG_SHOWN + 1), namesOf(ctx.directory), now()));
   });
 
   // ------------------------------------------------------------- adding
@@ -188,12 +196,11 @@ export function createApp(deps: AppDeps): Handler {
   // person, even one whose username is "new".
 
   get(/^\/add$/, async (ctx) => {
-    const directory = await provider.directory();
-    sendHtml(ctx.res, 200, views.addPage(frame(ctx, "Add person"), site, directory.version, plainGroups(directory), { username: "", displayname: "", email: "", groups: [], newGroups: "", apps: [], mode: "temporary" }, {}));
+    sendHtml(ctx.res, 200, views.addPage(frame(ctx, "Add person"), site, ctx.directory.version, plainGroups(ctx.directory), { username: "", displayname: "", email: "", groups: [], newGroups: "", apps: [], mode: "temporary" }, {}));
   });
 
   post(/^\/add$/, async (ctx) => {
-    const current = await provider.directory();
+    const current = ctx.directory;
     const values: views.PersonFormValues = {
       username: field(ctx, "username"),
       displayname: field(ctx, "displayname"),
@@ -263,40 +270,44 @@ export function createApp(deps: AppDeps): Handler {
   // ------------------------------------------------------------- one person
 
   get(/^\/people\/([^/]+)$/, async (ctx, [raw = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const details = await provider.details(person);
-    sendHtml(ctx.res, 200, views.personPage(frame(ctx, person.displayname), site, { person, details, isAdmin: isAdmin(person), now: now() }));
+    sendHtml(ctx.res, 200, views.personPage(frame(ctx, person.displayname), site, { person, details, me: ctx.me.username, now: now() }));
   });
 
   get(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
-    const { directory, person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const values = { displayname: person.displayname, email: person.email ?? "", groups: appList.others(person.groups), newGroups: "", apps: appList.of(person.groups).map((app) => app.id) };
-    sendHtml(ctx.res, 200, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(directory), values, {}));
+    sendHtml(ctx.res, 200, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, {}));
   });
 
   post(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {
-    const { directory, person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const values = { displayname: field(ctx, "displayname"), email: field(ctx, "email"), ...accessFrom(ctx) };
     const displayname = check.displayName(values.displayname);
     const email = check.email(values.email);
-    const groups = check.groups(appList, values.groups, values.newGroups, plainGroups(directory));
+    const groups = check.groups(appList, values.groups, values.newGroups, plainGroups(ctx.directory));
     const apps = check.apps(appList, values.apps);
     if (!displayname.ok || !email.ok || !groups.ok || !apps.ok) {
       const errors = { displayname: displayname.ok ? undefined : displayname.error, email: email.ok ? undefined : email.error, groups: groups.ok ? undefined : groups.error, apps: apps.ok ? undefined : apps.error };
-      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(directory), values, errors));
+      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, errors));
       return;
     }
     // The groups they keep stay in the order they had, so a save changes only what it means to.
     const wanted = [...groups.value, ...apps.value];
     const after = [...person.groups.filter((group) => wanted.includes(group)), ...wanted.filter((group) => !person.groups.includes(group))];
+    if (leavesAdmins(person, after, ctx.me.username, admins)) {
+      sendHtml(ctx.res, 422, views.editPage(frame(ctx, "Edit details"), site, person, plainGroups(ctx.directory), values, { groups: `You can’t take yourself out of ${admins.group}. Another admin can.` }));
+      return;
+    }
     await attempt(ctx, personPath(person.username), async () => {
       try {
         await provider.update(person, { displayname: displayname.value, email: email.value, groups: after }, field(ctx, "version"));
       } catch (error) {
         if (!(error instanceof ConflictError)) throw error;
         // The form is shown again with what was typed, against the current version.
-        const fresh = await personFrom(raw);
-        sendHtml(ctx.res, 409, views.editPage(frame(ctx, "Edit details"), site, fresh.person, plainGroups(fresh.directory), values, { form: CONFLICT }));
+        const fresh = await provider.directory();
+        sendHtml(ctx.res, 409, views.editPage(frame(ctx, "Edit details"), site, personIn(fresh, raw), plainGroups(fresh), values, { form: CONFLICT }));
         return;
       }
       const target = { username: person.username, displayname: displayname.value };
@@ -308,19 +319,19 @@ export function createApp(deps: AppDeps): Handler {
 
   if (provider.features.credential === "password") {
     get(/^\/people\/([^/]+)\/password$/, async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
-      sendHtml(ctx.res, 200, views.passwordPage(frame(ctx, "Set password"), person, isAdmin(person), {}));
+      const person = personIn(ctx.directory, raw);
+      sendHtml(ctx.res, 200, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), {}));
     });
 
     post(/^\/people\/([^/]+)\/password$/, async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
+      const person = personIn(ctx.directory, raw);
       const password = check.newPassword(field(ctx, "password"), field(ctx, "password2"));
       if (!password.ok) {
-        sendHtml(ctx.res, 422, views.passwordPage(frame(ctx, "Set password"), person, isAdmin(person), { [password.field]: password.error }));
+        sendHtml(ctx.res, 422, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), { [password.field]: password.error }));
         return;
       }
       if (person.version !== field(ctx, "version")) {
-        sendHtml(ctx.res, 409, views.passwordPage(frame(ctx, "Set password"), person, isAdmin(person), { form: CONFLICT }));
+        sendHtml(ctx.res, 409, views.passwordPage(frame(ctx, "Set password"), person, isMe(ctx, person), { form: CONFLICT }));
         return;
       }
       await attempt(ctx, personPath(person.username), async () => {
@@ -331,13 +342,13 @@ export function createApp(deps: AppDeps): Handler {
     });
 
     get(/^\/people\/([^/]+)\/temporary-password$/, async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
+      const person = personIn(ctx.directory, raw);
       sendHtml(
         ctx.res,
         200,
         views.confirmPage(frame(ctx, "Make temporary password"), {
           title: "Make a temporary password?",
-          message: `${isAdmin(person) ? "Your" : "Their"} current password stops working. The new one is shown once, for you to pass on.`,
+          message: `${isMe(ctx, person) ? "Your" : "Their"} current password stops working. The new one is shown once, for you to pass on.`,
           action: personPath(person.username, "/temporary-password"),
           button: "Make temporary password",
           backHref: personPath(person.username),
@@ -348,7 +359,7 @@ export function createApp(deps: AppDeps): Handler {
     });
 
     post(/^\/people\/([^/]+)\/temporary-password$/, async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
+      const person = personIn(ctx.directory, raw);
       const password = temporaryPassword();
       await attempt(ctx, personPath(person.username), async () => {
         await provider.setPassword(person, password, true, field(ctx, "version"));
@@ -358,7 +369,7 @@ export function createApp(deps: AppDeps): Handler {
     });
   } else {
     post(/^\/people\/([^/]+)\/sign-in-link$/, async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
+      const person = personIn(ctx.directory, raw);
       await attempt(ctx, personPath(person.username), async () => {
         if (!provider.signInLink) throw new Error(`${provider.name} makes no sign-in links`);
         const link = await provider.signInLink(person);
@@ -371,9 +382,9 @@ export function createApp(deps: AppDeps): Handler {
 
   for (const disabled of [true, false]) {
     post(new RegExp(`^/people/([^/]+)/${disabled ? "disable" : "enable"}$`), async (ctx, [raw = ""]) => {
-      const { person } = await personFrom(raw);
+      const person = personIn(ctx.directory, raw);
       await attempt(ctx, personPath(person.username), async () => {
-        if (disabled) refuseDisablingAdmin(person.username, adminUser);
+        if (disabled) refuseLockout(person.username, ctx.me.username, admins, "disable");
         await provider.setDisabled(person, disabled, field(ctx, "version"));
         await record(ctx, disabled ? "disable" : "enable", person);
         done(ctx, personPath(person.username), `${disabled ? "Disabled" : "Enabled"} ${person.displayname}.`);
@@ -396,19 +407,21 @@ export function createApp(deps: AppDeps): Handler {
   }
 
   get(/^\/people\/([^/]+)\/delete$/, async (ctx, [raw = ""]) => {
-    const { person } = await personFrom(raw);
-    if (isAdmin(person)) return refuse(ctx, personPath(person.username), "You can’t delete your own account.");
-    sendHtml(ctx.res, 200, views.confirmPage(frame(ctx, "Delete person"), deleteConfirm(person)));
+    const person = personIn(ctx.directory, raw);
+    await attempt(ctx, personPath(person.username), async () => {
+      refuseLockout(person.username, ctx.me.username, admins, "delete");
+      sendHtml(ctx.res, 200, views.confirmPage(frame(ctx, "Delete person"), deleteConfirm(person)));
+    });
   });
 
   post(/^\/people\/([^/]+)\/delete$/, async (ctx, [raw = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     if (field(ctx, "confirm").trim() !== person.username) {
       sendHtml(ctx.res, 422, views.confirmPage(frame(ctx, "Delete person"), deleteConfirm(person, "That doesn’t match. Type it exactly as shown.")));
       return;
     }
     await attempt(ctx, personPath(person.username), async () => {
-      refuseDeletingAdmin(person.username, adminUser);
+      refuseLockout(person.username, ctx.me.username, admins, "delete");
       const outcome = await provider.remove(person, field(ctx, "version"));
       await record(ctx, "delete", person, outcome.detail);
       const report = outcome.note?.startsWith("but ") ? refuse : done;
@@ -427,7 +440,7 @@ export function createApp(deps: AppDeps): Handler {
   }
 
   get(/^\/people\/([^/]+)\/factors\/([^/]+)\/delete$/, async (ctx, [raw = "", rawId = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const id = factorId(rawId);
     const factor = (await provider.details(person)).factors?.find((f) => f.id === id);
     if (!factor) throw new HttpError(404, "There is no such second factor.");
@@ -437,7 +450,7 @@ export function createApp(deps: AppDeps): Handler {
       200,
       views.confirmPage(frame(ctx, `Remove ${what}`), {
         title: `Remove ${what}?`,
-        message: factor.kind === "totp" ? `${isAdmin(person) ? "Your" : "Their"} authenticator app codes stop working. This can’t be undone.` : `“${factor.name}” stops working. This can’t be undone.`,
+        message: factor.kind === "totp" ? `${isMe(ctx, person) ? "Your" : "Their"} authenticator app codes stop working. This can’t be undone.` : `“${factor.name}” stops working. This can’t be undone.`,
         action: personPath(person.username, `/factors/${encodeURIComponent(factor.id)}/delete`),
         button: `Remove ${what}`,
         backHref: personPath(person.username),
@@ -447,17 +460,17 @@ export function createApp(deps: AppDeps): Handler {
   });
 
   post(/^\/people\/([^/]+)\/factors\/([^/]+)\/delete$/, async (ctx, [raw = "", rawId = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const id = factorId(rawId);
     await attempt(ctx, personPath(person.username), async () => {
-      const factor = await provider.removeFactor(person, id);
+      const factor = await provider.removeFactor(person, id, keepOne(ctx, person));
       await record(ctx, factor.kind === "totp" ? "delete-totp" : factor.kind === "passkey" ? "delete-passkey" : "delete-factor", person, factor.kind === "totp" ? undefined : factor.name);
       done(ctx, personPath(person.username), factor.kind === "totp" ? "Removed the authenticator app." : `Removed ${views.factorWord(factor)} “${factor.name}”.`);
     });
   });
 
   get(/^\/people\/([^/]+)\/passkeys\/delete$/, async (ctx, [raw = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     const count = (await provider.details(person)).factors?.filter((factor) => factor.kind === "passkey").length ?? 0;
     if (count === 0) return refuse(ctx, personPath(person.username), "There are no passkeys to remove.");
     sendHtml(
@@ -465,7 +478,7 @@ export function createApp(deps: AppDeps): Handler {
       200,
       views.confirmPage(frame(ctx, "Remove all passkeys"), {
         title: "Remove all passkeys?",
-        message: `All ${count} of ${isAdmin(person) ? "your" : "their"} passkeys stop working. This can’t be undone.`,
+        message: `All ${count} of ${isMe(ctx, person) ? "your" : "their"} passkeys stop working. This can’t be undone.`,
         action: personPath(person.username, "/passkeys/delete"),
         button: "Remove all passkeys",
         backHref: personPath(person.username),
@@ -475,9 +488,9 @@ export function createApp(deps: AppDeps): Handler {
   });
 
   post(/^\/people\/([^/]+)\/passkeys\/delete$/, async (ctx, [raw = ""]) => {
-    const { person } = await personFrom(raw);
+    const person = personIn(ctx.directory, raw);
     await attempt(ctx, personPath(person.username), async () => {
-      const count = await provider.removePasskeys(person);
+      const count = await provider.removePasskeys(person, keepOne(ctx, person));
       await record(ctx, "delete-passkeys", person, String(count));
       done(ctx, personPath(person.username), `Removed ${count === 1 ? "1 passkey" : `${count} passkeys`}.`);
     });
@@ -489,7 +502,7 @@ export function createApp(deps: AppDeps): Handler {
     await attempt(ctx, "/", async () => {
       const target = await provider.liftBan(kind as Ban["kind"], id);
       // A user ban names the person, an address ban only the address.
-      const person = kind === "user" ? (await provider.directory()).people.find((p) => p.username === target) : undefined;
+      const person = kind === "user" ? ctx.directory.people.find((p) => p.username === target) : undefined;
       await record(ctx, "lift-ban", person ?? target, kind);
       done(ctx, "/", `Lifted the ban on ${person?.displayname ?? target}.`);
     });
@@ -506,6 +519,17 @@ export function createApp(deps: AppDeps): Handler {
     if (!Object.keys(req.headers).some((name) => name.startsWith("sec-fetch-"))) return true;
     if (String(req.headers["sec-purpose"] ?? "").includes("prefetch")) return false;
     return req.headers["sec-fetch-mode"] === "navigate";
+  }
+
+  /** An admin by their username, if they are one now and not disabled. */
+  function adminIn(directory: Directory, username: string): Person | undefined {
+    const person = directory.people.find((p) => p.username === username);
+    return person && !person.disabled && admins.includes(person) ? person : undefined;
+  }
+
+  function endSession(session: Session, res: ServerResponse): void {
+    sessions.destroy(session.id);
+    appendCookie(res, clearCookie(SESSION_COOKIE, "Strict"));
   }
 
   async function startLogin(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -532,11 +556,11 @@ export function createApp(deps: AppDeps): Handler {
       sendHtml(res, 400, views.messagePage("Sign\u2011in expired", "That sign\u2011in took too long or was already used. Start again.", { href: "/auth/login", label: "Sign in" }));
       return;
     }
-    let user;
+    let identity;
     try {
       // Built on the public origin from the path and query alone, so the
       // request can't choose the host openid-client sees.
-      user = await deps.login.finish(new URL(url.pathname + url.search, deps.publicOrigin), pending);
+      identity = await deps.login.finish(new URL(url.pathname + url.search, deps.publicOrigin), pending);
     } catch (error) {
       if (error instanceof LoginRefused) {
         sendHtml(res, 403, views.messagePage("Can’t sign in", error.message));
@@ -546,11 +570,21 @@ export function createApp(deps: AppDeps): Handler {
       sendHtml(res, 400, views.messagePage("Sign\u2011in failed", `${provider.name}’s answer didn’t check out, so you’re not signed in.`, { href: "/auth/login", label: "Try again" }));
       return;
     }
+    // The provider's own access policy should refuse everyone else already.
+    // This is the app's own check, in case that policy is ever changed or
+    // was never made.
+    const { username, sub } = identity;
+    const person = adminIn(await provider.directory(), username);
+    if (!person || !admins.matches(username, sub)) {
+      await audit.record({ actor: username, action: "sign-in-refused", target: username, ip });
+      sendHtml(res, 403, views.messagePage("Can’t sign in", "Only an admin can use this page."));
+      return;
+    }
     // A new ID at every sign-in, so no ID seen before it is ever trusted after.
     sessions.destroy(cookies.get(SESSION_COOKIE));
-    const session = sessions.create(user);
+    const session = sessions.create({ id: person.id, username, sub });
     appendCookie(res, cookie(SESSION_COOKIE, session.id, { sameSite: "Strict" }));
-    await audit.record({ actor: user.username, action: "sign-in", target: user.username, ip });
+    await audit.record({ actor: username, action: "sign-in", target: username, name: person.displayname, ip });
     sendHtml(res, 200, views.signedInPage());
   }
 
@@ -621,11 +655,9 @@ export function createApp(deps: AppDeps): Handler {
       form = await readForm(req);
       if (!sameSecret(form.get("csrf") ?? "", session.csrf)) return sendText(res, 403, "This form is out of date. Go back, reload, and try again.");
     }
-    const ctx: Ctx = { req, res, session, form, ip };
 
     if (method === "POST" && path === "/auth/logout") {
-      sessions.destroy(session.id);
-      appendCookie(res, clearCookie(SESSION_COOKIE, "Strict"));
+      endSession(session, res);
       await audit.record({ actor: session.user.username, action: "sign-out", target: session.user.username, ip });
       return redirect(res, "/signed-out");
     }
@@ -633,7 +665,18 @@ export function createApp(deps: AppDeps): Handler {
     for (const route of routes) {
       if (route.method !== method) continue;
       const match = route.pattern.exec(path);
-      if (match) return method === "POST" ? inTurn(() => route.run(ctx, match.slice(1))) : route.run(ctx, match.slice(1));
+      if (!match) continue;
+      const run = async () => {
+        const directory = await provider.directory();
+        // Checked on every request, so whoever stops being an admin is out at once, however new their session is.
+        const me = adminIn(directory, session.user.username);
+        if (!me || me.id !== session.user.id) {
+          endSession(session, res);
+          return sendHtml(res, 403, views.messagePage("Signed out", "Your account isn’t an admin any more."));
+        }
+        return route.run({ req, res, session, form, ip, directory, me }, match.slice(1));
+      };
+      return method === "POST" ? inTurn(run) : run();
     }
     throw new HttpError(404, "There’s nothing here.");
   }

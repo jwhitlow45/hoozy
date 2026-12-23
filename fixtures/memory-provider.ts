@@ -1,4 +1,4 @@
-import { lasts, refuseDeletingAdmin, refuseDisablingAdmin, refuseLastFactor } from "../src/guard.ts";
+import { lasts, refuseLastFactor } from "../src/guard.ts";
 import { type Details, type Directory, type Factor, type Features, type Link, type NewPerson, NotFoundError, type Outcome, type Overview, type Person, type PersonDetails, type Provider, TakenError } from "../src/provider.ts";
 import { refuseStale, versionOf } from "../src/providers/api.ts";
 
@@ -18,12 +18,10 @@ export class MemoryProvider implements Provider {
     asksForFactor: false,
     deleteWarning: "Apps will treat anyone added later with this username as someone new.",
   };
-  readonly #admin: string;
   #entries: Entry[] = [];
   #next = 1;
 
   constructor(adminUser: string) {
-    this.#admin = adminUser;
     this.#entries.push(this.#entry({ username: adminUser, displayname: adminUser.toUpperCase(), email: `${adminUser}@example.com`, groups: ["household", "app-sonarr"] }));
     this.#entries.push(this.#entry({ username: "robin", displayname: "Robin", email: undefined, groups: ["household"] }));
     this.enroll(adminUser, "MacBook");
@@ -44,6 +42,10 @@ export class MemoryProvider implements Provider {
     if (!entry) throw new NotFoundError("That person is already gone.");
     if (version !== undefined) refuseStale(this.#person(entry), version);
     return entry;
+  }
+
+  idOf(username: string): string {
+    return this.#entries.find((e) => e.username === username)?.id ?? "";
   }
 
   enroll(username: string, name: string, kind: Factor["kind"] = "passkey"): void {
@@ -83,32 +85,30 @@ export class MemoryProvider implements Provider {
   }
 
   async setDisabled(person: Person, disabled: boolean, version: string): Promise<void> {
-    if (disabled) refuseDisablingAdmin(person.username, this.#admin);
     this.#current(person, version).disabled = disabled;
   }
 
   async remove(person: Person, version: string): Promise<Outcome> {
-    refuseDeletingAdmin(person.username, this.#admin);
     const entry = this.#current(person, version);
     this.#entries = this.#entries.filter((e) => e !== entry);
     return {};
   }
 
-  async removeFactor(person: Person, id: string): Promise<Factor> {
+  async removeFactor(person: Person, id: string, keepOne: boolean): Promise<Factor> {
     const entry = this.#current(person);
     const factor = entry.factors.find((f) => f.id === id);
     if (!factor) throw new NotFoundError("That second factor is already gone.");
-    refuseLastFactor(person.username, this.#admin, entry.factors.filter((f) => f !== factor && lasts(f)).length);
+    refuseLastFactor(keepOne, entry.factors.filter((f) => f !== factor && lasts(f)).length);
     entry.factors = entry.factors.filter((f) => f !== factor);
     return factor;
   }
 
-  async removePasskeys(person: Person): Promise<number> {
+  async removePasskeys(person: Person, keepOne: boolean): Promise<number> {
     const entry = this.#current(person);
     const kept = entry.factors.filter((f) => f.kind !== "passkey");
     const count = entry.factors.length - kept.length;
     if (count === 0) throw new NotFoundError("There are no passkeys to remove.");
-    refuseLastFactor(person.username, this.#admin, kept.filter(lasts).length);
+    refuseLastFactor(keepOne, kept.filter(lasts).length);
     entry.factors = kept;
     return count;
   }

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { type FileHandle, mkdir, open, readdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, YAMLMap, YAMLSeq, type Document } from "yaml";
-import { refuseDeletingAdmin, refuseDisablingAdmin } from "../../guard.ts";
 import { ConflictError, type Details, TakenError } from "../../provider.ts";
 
 /**
@@ -393,9 +392,8 @@ export function setPasswordHash(username: string, passwordHash: string): Edit {
 }
 
 /** Authelia reads a missing `disabled` as false, so enabling removes the key rather than writing false. */
-export function setDisabled(username: string, disabled: boolean, adminUser: string): Edit {
+export function setDisabled(username: string, disabled: boolean): Edit {
   return (doc) => {
-    if (disabled) refuseDisablingAdmin(username, adminUser);
     const entry = entryOf(doc, username);
     if (disabled) {
       entry.set("disabled", true);
@@ -406,9 +404,8 @@ export function setDisabled(username: string, disabled: boolean, adminUser: stri
   };
 }
 
-export function removePerson(username: string, adminUser: string): Edit {
+export function removePerson(username: string): Edit {
   return (doc) => {
-    refuseDeletingAdmin(username, adminUser);
     entryOf(doc, username);
     usersMap(doc).delete(username);
   };

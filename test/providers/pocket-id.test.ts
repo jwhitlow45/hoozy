@@ -57,7 +57,7 @@ let logged: string[];
 
 const { server, port } = await listen((req, res) => void answer(req, res));
 after(() => server.close());
-const provider = new PocketId({ url: `http://127.0.0.1:${port}`, token: TOKEN, adminUser: "boss", log: (message) => logged.push(message) });
+const provider = new PocketId({ url: `http://127.0.0.1:${port}`, token: TOKEN, log: (message) => logged.push(message) });
 
 beforeEach(() => {
   groups = [group("family")];
@@ -235,7 +235,7 @@ test("what can't be read is said, and the rest is shown", async () => {
 });
 
 test("a key that expired says so as well as it can, and is in no message", async () => {
-  const expired = new PocketId({ url: `http://127.0.0.1:${port}`, token: "an-old-key", adminUser: "boss", log: () => {} });
+  const expired = new PocketId({ url: `http://127.0.0.1:${port}`, token: "an-old-key", log: () => {} });
   await assert.rejects(expired.directory(), (error) => {
     assert.ok(error instanceof ProviderError);
     assert.match(error.message, /may have expired/);
@@ -309,7 +309,7 @@ test("a change that stops half way says where", async () => {
   passkey(users.at(-1)!, "Phone");
   const second = passkey(users.at(-1)!, "Laptop");
   refusals[`DELETE /api/admin/users/${id}/webauthn-credentials/${second}`] = [500, { code: "internal" }];
-  await assert.rejects(provider.removePasskeys(person), /Only 1 of 2 passkeys were removed/);
+  await assert.rejects(provider.removePasskeys(person, false), /Only 1 of 2 passkeys were removed/);
   assert.deepEqual(passkeys.map(({ name }) => name), ["Laptop"]);
 });
 
@@ -368,15 +368,15 @@ test("a passkey is removed only from its owner, and the admin's last one stays",
   users.push(user("guest"));
   const [phone, laptop, theirs] = [passkey(boss, "Phone"), passkey(boss, "Laptop"), passkey(users[1]!, "Phone")];
   const [admin, person] = [await find("boss"), await find("guest")];
-  await assert.rejects(provider.removeFactor(person, phone), NotFoundError);
-  await assert.rejects(provider.removeFactor(admin, "../../users"), NotFoundError);
-  await assert.rejects(provider.removePasskeys(admin), LockoutError);
-  assert.equal((await provider.removeFactor(admin, phone)).name, "Phone");
-  await assert.rejects(provider.removeFactor(admin, laptop), LockoutError);
-  await assert.rejects(provider.removePasskeys(admin), LockoutError);
-  assert.equal(await provider.removePasskeys(person), 1);
-  await assert.rejects(provider.removeFactor(person, theirs), NotFoundError);
-  await assert.rejects(provider.removePasskeys(person), NotFoundError);
+  await assert.rejects(provider.removeFactor(person, phone, false), NotFoundError);
+  await assert.rejects(provider.removeFactor(admin, "../../users", true), NotFoundError);
+  await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
+  assert.equal((await provider.removeFactor(admin, phone, true)).name, "Phone");
+  await assert.rejects(provider.removeFactor(admin, laptop, true), LockoutError);
+  await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
+  assert.equal(await provider.removePasskeys(person, false), 1);
+  await assert.rejects(provider.removeFactor(person, theirs, false), NotFoundError);
+  await assert.rejects(provider.removePasskeys(person, false), NotFoundError);
   assert.deepEqual(passkeys.map(({ id }) => id), [laptop]);
 });
 

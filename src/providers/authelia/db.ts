@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from "node:sqlite";
-import { refuseDeletingAdmin, refuseLastFactor } from "../../guard.ts";
+import { refuseLastFactor } from "../../guard.ts";
 import { NotFoundError } from "../../provider.ts";
 
 /**
@@ -282,32 +282,32 @@ export class AutheliaDb {
   }
 
   /** Deletes one passkey. Returns its description for the audit log. */
-  deletePasskey(username: string, id: number, adminUser: string): string {
+  deletePasskey(username: string, id: number, keepOne: boolean): string {
     return this.#write((db) => {
       const row = db.prepare("SELECT description FROM webauthn_credentials WHERE id = ? AND username = ?").get(id, username);
       if (!row) throw new NotFoundError("That passkey is already gone.");
       const { passkeys, totp } = factorsOf(db, username);
-      refuseLastFactor(username, adminUser, passkeys - 1 + (totp ? 1 : 0));
+      refuseLastFactor(keepOne, passkeys - 1 + (totp ? 1 : 0));
       db.prepare("DELETE FROM webauthn_credentials WHERE id = ? AND username = ?").run(id, username);
       return text(row.description);
     });
   }
 
   /** Deletes every passkey a user has. Returns how many. */
-  deleteAllPasskeys(username: string, adminUser: string): number {
+  deleteAllPasskeys(username: string, keepOne: boolean): number {
     return this.#write((db) => {
       const { passkeys, totp } = factorsOf(db, username);
       if (passkeys === 0) throw new NotFoundError("There are no passkeys to remove.");
-      refuseLastFactor(username, adminUser, totp ? 1 : 0);
+      refuseLastFactor(keepOne, totp ? 1 : 0);
       return Number(db.prepare("DELETE FROM webauthn_credentials WHERE username = ?").run(username).changes);
     });
   }
 
-  deleteTotp(username: string, adminUser: string): void {
+  deleteTotp(username: string, keepOne: boolean): void {
     this.#write((db) => {
       const { passkeys, totp } = factorsOf(db, username);
       if (!totp) throw new NotFoundError("There is no authenticator app to remove.");
-      refuseLastFactor(username, adminUser, passkeys);
+      refuseLastFactor(keepOne, passkeys);
       db.prepare("DELETE FROM totp_configurations WHERE username = ?").run(username);
     });
   }
@@ -319,9 +319,8 @@ export class AutheliaDb {
    * Authelia makes a new one and apps that know people by it see someone
    * new. Returns how many rows went from each table that had any.
    */
-  forgetPerson(username: string, adminUser: string): Map<string, number> {
+  forgetPerson(username: string): Map<string, number> {
     return this.#write((db) => {
-      refuseDeletingAdmin(username, adminUser);
       const removed = new Map<string, number>();
       const note = (table: string, changes: number | bigint) => {
         if (Number(changes) > 0) removed.set(table, (removed.get(table) ?? 0) + Number(changes));

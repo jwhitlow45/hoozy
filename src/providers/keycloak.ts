@@ -1,5 +1,5 @@
 import type { ProviderSettings } from "../config.ts";
-import { lasts, refuseDeletingAdmin, refuseDisablingAdmin, refuseLastFactor } from "../guard.ts";
+import { lasts, refuseLastFactor } from "../guard.ts";
 import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
 import { NotFoundError, ProviderError, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
@@ -10,7 +10,7 @@ import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionO
  * one credential to look after. docs/keycloak.md has the roles it needs.
  */
 
-export type KeycloakSettings = Omit<Extract<ProviderSettings, { kind: "keycloak" }>, "kind"> & { adminUser: string; log: (message: string) => void };
+export type KeycloakSettings = Omit<Extract<ProviderSettings, { kind: "keycloak" }>, "kind"> & { log: (message: string) => void };
 
 interface User {
   id: string;
@@ -175,31 +175,29 @@ export class Keycloak implements Provider {
 
   /** Enabling someone also lifts a lockout, as Keycloak disables people for good after too many failed sign-ins when told to. */
   async setDisabled({ id }: Person, disabled: boolean, version: string): Promise<void> {
-    const { person } = await this.#current(id, version);
-    if (disabled) refuseDisablingAdmin(person.username, this.#settings.adminUser);
+    await this.#current(id, version);
     await this.#change("PUT", userPath(id), { enabled: !disabled });
   }
 
   async remove({ id }: Person, version: string): Promise<Outcome> {
-    const { person } = await this.#current(id, version);
-    refuseDeletingAdmin(person.username, this.#settings.adminUser);
+    await this.#current(id, version);
     await this.#change("DELETE", userPath(id));
     return {};
   }
 
-  async removeFactor(person: Person, id: string): Promise<Factor> {
+  async removeFactor(person: Person, id: string, keepOne: boolean): Promise<Factor> {
     const factors = await this.#factors(person);
     const factor = factors.find((f) => f.id === id);
     if (!factor) throw new NotFoundError("That second factor is already gone.");
-    await this.#removeFactors(person, factors, [factor]);
+    await this.#removeFactors(person, factors, [factor], keepOne);
     return factor;
   }
 
-  async removePasskeys(person: Person): Promise<number> {
+  async removePasskeys(person: Person, keepOne: boolean): Promise<number> {
     const factors = await this.#factors(person);
     const passkeys = factors.filter((factor) => factor.kind === "passkey");
     if (passkeys.length === 0) throw new NotFoundError("There are no passkeys to remove.");
-    await this.#removeFactors(person, factors, passkeys);
+    await this.#removeFactors(person, factors, passkeys, keepOne);
     return passkeys.length;
   }
 
@@ -297,8 +295,8 @@ export class Keycloak implements Provider {
     });
   }
 
-  async #removeFactors(person: Person, factors: Factor[], leaving: Factor[]): Promise<void> {
-    refuseLastFactor(person.username, this.#settings.adminUser, factors.filter((factor) => lasts(factor) && !leaving.includes(factor)).length);
+  async #removeFactors(person: Person, factors: Factor[], leaving: Factor[], keepOne: boolean): Promise<void> {
+    refuseLastFactor(keepOne, factors.filter((factor) => lasts(factor) && !leaving.includes(factor)).length);
     let removed = 0;
     try {
       for (const { id } of leaving) {

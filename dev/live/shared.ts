@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { APPS } from "../../fixtures/build.ts";
+import { Admins } from "../../src/admins.ts";
 import { createApp } from "../../src/app.ts";
 import { AuditLog } from "../../src/audit.ts";
 import { type Config, loadConfig } from "../../src/config.ts";
@@ -81,7 +82,7 @@ export async function startApp(port: number, env: Record<string, string>): Promi
   const provider = createProvider(config, (message) => console.error(message));
   const app = createApp({
     publicOrigin: config.publicOrigin,
-    adminUser: config.adminUser,
+    admins: new Admins({ user: config.adminUser, sub: config.adminSub, group: config.adminGroup }),
     provider,
     apps: APPS,
     audit: new AuditLog(config.dataDir),
@@ -92,8 +93,6 @@ export async function startApp(port: number, env: Record<string, string>): Promi
       algorithm: config.oidcAlgorithm,
       secondFactorAmr: config.secondFactorAmr,
       redirectUri: `${config.publicOrigin}/auth/callback`,
-      adminUser: config.adminUser,
-      adminSub: config.adminSub,
     }),
     sessions: new SessionStore(),
     stylesheet: readFileSync(new URL("../../src/style.css", import.meta.url)),

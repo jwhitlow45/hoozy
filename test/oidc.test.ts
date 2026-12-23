@@ -15,7 +15,7 @@ beforeEach(() => {
   provider.scenario = {};
 });
 
-function login(options: { adminSub?: string; secret?: string; algorithm?: string; secondFactorAmr?: string[] | undefined } = {}): OidcLogin {
+function login(options: { secret?: string; algorithm?: string; secondFactorAmr?: string[] | undefined } = {}): OidcLogin {
   return new OidcLogin(
     {
       issuer: provider.issuer,
@@ -24,8 +24,6 @@ function login(options: { adminSub?: string; secret?: string; algorithm?: string
       redirectUri: `${ORIGIN}/auth/callback`,
       algorithm: options.algorithm ?? "RS256",
       secondFactorAmr: "secondFactorAmr" in options ? options.secondFactorAmr : ["mfa"],
-      adminUser: "alex",
-      adminSub: options.adminSub,
     },
     { allowLoopbackHttp: true },
   );
@@ -62,18 +60,13 @@ test("the authorization request asks for a code with PKCE S256, state, nonce and
   assert.ok(state.length >= 43 && nonce.length >= 43);
 });
 
-test("a good sign-in returns the admin, after Basic auth and the PKCE verifier", async () => {
+test("a good sign-in returns who it was, after Basic auth and the PKCE verifier", async () => {
   const user = await signIn();
-  assert.deepEqual(user, { sub: "sub-alex", username: "alex", name: "Alex" });
+  assert.deepEqual(user, { sub: "sub-alex", username: "alex" });
   const last = provider.tokenRequests.at(-1);
   assert.match(String(last?.authorization), /^Basic /, "client_secret_basic");
   assert.equal(last?.body.get("client_secret"), null, "the secret is not also in the body");
   assert.ok(last?.body.get("code_verifier"));
-});
-
-test("ADMIN_SUB pins the subject", async () => {
-  assert.equal((await signIn(login({ adminSub: "sub-alex" }))).sub, "sub-alex");
-  await assert.rejects(signIn(login({ adminSub: "someone-else" })), LoginRefused);
 });
 
 test("a wrong state is refused", async () => {
@@ -123,9 +116,11 @@ test("a sign-in without a second factor is refused", async () => {
   await assert.rejects(signIn(), LoginRefused);
 });
 
-test("anyone but the admin is refused", async () => {
-  provider.scenario = { userinfo: { preferred_username: "robin", name: "Robin" } };
-  await assert.rejects(signIn(), (error: unknown) => error instanceof LoginRefused && /Only the admin/.test(error.message));
+test("an answer that doesn't name anyone is refused", async () => {
+  for (const preferred_username of [undefined, "", 7]) {
+    provider.scenario = { userinfo: { preferred_username } };
+    await assert.rejects(signIn());
+  }
 });
 
 test("userinfo for a different subject than the ID token is refused", async () => {
@@ -141,7 +136,7 @@ test("a wrong client secret is refused by the provider", async () => {
 
 test("plain http is allowed only for a loopback test issuer", () => {
   const remote = new OidcLogin(
-    { issuer: "http://auth.example.com", clientId: "accounts", clientSecret: "x", redirectUri: `${ORIGIN}/auth/callback`, algorithm: "RS256", secondFactorAmr: ["mfa"], adminUser: "alex", adminSub: undefined },
+    { issuer: "http://auth.example.com", clientId: "accounts", clientSecret: "x", redirectUri: `${ORIGIN}/auth/callback`, algorithm: "RS256", secondFactorAmr: ["mfa"] },
     { allowLoopbackHttp: true },
   );
   return assert.rejects(remote.begin(), /https|HTTP|protocol/i);

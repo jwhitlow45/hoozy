@@ -170,7 +170,7 @@ try {
 
   const credential = await addClient("accounts");
   const logged: string[] = [];
-  const adapter = (settings: { clientId: string; clientSecret: string }) => new Keycloak({ url: API, realm: "home", ...settings, adminUser: ADMIN, log: (message) => logged.push(message) });
+  const adapter = (settings: { clientId: string; clientSecret: string }) => new Keycloak({ url: API, realm: "home", ...settings, log: (message) => logged.push(message) });
   const provider = adapter(credential);
   const find = async (username: string) => (await provider.directory()).people.find((someone) => someone.username === username)!;
 
@@ -381,8 +381,8 @@ try {
   const admin = await find(ADMIN);
   const { factors = [], signIns = [] } = await provider.details(admin);
   assert.deepEqual(factors.map(({ kind, name }) => [kind, name]), [["passkey", "Laptop"]]);
-  await assert.rejects(provider.removeFactor(admin, factors[0]!.id), LockoutError);
-  await assert.rejects(provider.removePasskeys(admin), LockoutError);
+  await assert.rejects(provider.removeFactor(admin, factors[0]!.id, true), LockoutError);
+  await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
   assert.deepEqual([signIns[0]?.method, signIns[0]?.successful, signIns[0]?.ip], ["Sign\u2011in to accounts", true, "203.0.113.7"]);
   assert.ok(Math.abs(Date.now() - signIns[0]!.time!.getTime()) < 60_000);
 

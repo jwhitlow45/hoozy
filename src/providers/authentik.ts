@@ -1,5 +1,5 @@
 import type { ProviderSettings } from "../config.ts";
-import { refuseDeletingAdmin, refuseDisablingAdmin, refuseLastFactor } from "../guard.ts";
+import { refuseLastFactor } from "../guard.ts";
 import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
 import { NotFoundError, ProviderError, TakenError } from "../provider.ts";
 import { Api, ApiError, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
@@ -9,7 +9,7 @@ import { Api, ApiError, RefusedError, refuseStale, segment, versionOf } from "./
  * this app. docs/authentik.md has the permissions it needs.
  */
 
-export type AuthentikSettings = Omit<Extract<ProviderSettings, { kind: "authentik" | "pocket-id" }>, "kind"> & { adminUser: string; log: (message: string) => void };
+export type AuthentikSettings = Omit<Extract<ProviderSettings, { kind: "authentik" | "pocket-id" }>, "kind"> & { log: (message: string) => void };
 
 interface Page<T> {
   /** `next` is 0 on the last page. */
@@ -89,12 +89,10 @@ export class Authentik implements Provider {
     deleteWarning: "Apps that know people by their authentik ID will treat anyone added later with this username as someone new. To keep their app accounts, disable this person instead.",
   };
   readonly #api: Api;
-  readonly #admin: string;
   readonly #log: (message: string) => void;
 
-  constructor({ url, token, adminUser, log }: AuthentikSettings) {
+  constructor({ url, token, log }: AuthentikSettings) {
     this.#api = new Api({ name: this.name, url: `${url}/api/v3`, authorize: () => ({ authorization: `Bearer ${token}` }) });
-    this.#admin = adminUser;
     this.#log = log;
   }
 
@@ -181,32 +179,30 @@ export class Authentik implements Provider {
 
   setDisabled(person: Person, disabled: boolean, version: string): Promise<void> {
     return this.#change(async () => {
-      const { username } = await this.#current(person, version);
-      if (disabled) refuseDisablingAdmin(username, this.#admin);
+      await this.#current(person, version);
       await this.#patch(person, { is_active: !disabled });
     });
   }
 
   remove(person: Person, version: string): Promise<Outcome> {
     return this.#change(async () => {
-      const { username } = await this.#current(person, version);
-      refuseDeletingAdmin(username, this.#admin);
+      await this.#current(person, version);
       await this.#api.request("DELETE", `/core/users/${segment(person.id)}/`);
       return {};
     });
   }
 
-  removeFactor(person: Person, id: string): Promise<Factor> {
+  removeFactor(person: Person, id: string, keepOne: boolean): Promise<Factor> {
     return this.#change(async () => {
-      const [going] = await this.#removeEnrolled(person, ({ factor }) => factor.id === id);
+      const [going] = await this.#removeEnrolled(person, ({ factor }) => factor.id === id, keepOne);
       if (!going) throw new NotFoundError("That second factor is already gone.");
       return going;
     });
   }
 
-  removePasskeys(person: Person): Promise<number> {
+  removePasskeys(person: Person, keepOne: boolean): Promise<number> {
     return this.#change(async () => {
-      const { length } = await this.#removeEnrolled(person, ({ factor }) => factor.kind === "passkey");
+      const { length } = await this.#removeEnrolled(person, ({ factor }) => factor.kind === "passkey", keepOne);
       if (length === 0) throw new NotFoundError("There are no passkeys to remove.");
       return length;
     });
@@ -287,11 +283,11 @@ export class Authentik implements Provider {
       });
   }
 
-  async #removeEnrolled({ id, username }: Person, chosen: (one: Enrolled) => boolean): Promise<Factor[]> {
+  async #removeEnrolled({ id }: Person, chosen: (one: Enrolled) => boolean, keepOne: boolean): Promise<Factor[]> {
     const enrolled = await this.#enrolled(id);
     const going = enrolled.filter(chosen);
-    // Recovery codes run out, and a kind this app doesn't know may not count at sign-in. Neither is sure to let the admin back in.
-    if (going.length > 0) refuseLastFactor(username, this.#admin, enrolled.filter((one) => !going.includes(one) && one.path && one.path !== "static").length);
+    // Recovery codes run out, and a kind this app doesn't know may not count at sign-in. Neither is sure to let an admin back in.
+    if (going.length > 0) refuseLastFactor(keepOne, enrolled.filter((one) => !going.includes(one) && one.path && one.path !== "static").length);
     for (const [removed, { path, pk }] of going.entries()) {
       if (!path) throw new ProviderError("This page can’t remove that kind of second factor. Remove it in authentik.");
       try {

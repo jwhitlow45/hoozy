@@ -123,7 +123,7 @@ test("the callback URL is built on the public origin, and a target that names a 
       },
       async finish(callbackUrl) {
         seen.push(callbackUrl.href);
-        return { sub: "sub-alex", username: "alex", name: "Alex" };
+        return { sub: "sub-alex", username: "alex" };
       },
     },
   });
@@ -151,7 +151,7 @@ test("a refused sign-in makes no session", async () => {
       },
       async finish() {
         const { LoginRefused } = await import("../src/oidc.ts");
-        throw new LoginRefused("Only the admin can use this page.");
+        throw new LoginRefused("Sign in with a second factor.");
       },
     },
   });
@@ -160,7 +160,7 @@ test("a refused sign-in makes no session", async () => {
     const loginCookie = String(start.headers["set-cookie"]).split(";")[0]!;
     const callback = await request(refusing.port, { path: "/auth/callback?code=c&state=s", headers: { cookie: loginCookie } });
     assert.equal(callback.status, 403);
-    assert.match(callback.body, /Only the admin can use this\spage/);
+    assert.match(callback.body, /Sign in with a second\sfactor/);
     assert.ok(!(callback.headers["set-cookie"] ?? []).some((c) => c.startsWith(`${SESSION_COOKIE}=`) && !c.includes("Max-Age=0")));
     assert.equal(refusing.sessions.size, 0);
   } finally {
@@ -515,7 +515,7 @@ test("passkeys are deleted only by POST with the token, and the admin's last one
   await postForm(app.port, `/people/alex/factors/${yubikey!.id}/delete`, session, {});
   assert.equal(app.db.passkeys("alex").length, 1, "the lockout guard kept it");
   const page = await request(app.port, { path: "/people/alex", headers: cookieFor(session) });
-  assert.match(page.body, /This is your last second factor/);
+  assert.match(page.body, /This account must keep a second factor/);
 });
 
 test("setting a password needs it typed twice, refuses a stale page, and stores only a hash", async () => {
@@ -578,7 +578,7 @@ test("removing all passkeys takes every one, but never the admin's last factor",
     assert.equal(own.db.passkeys("alex").length, 2);
     await postForm(own.port, "/people/alex/passkeys/delete", session, {});
     assert.equal(own.db.passkeys("alex").length, 2, "j has no authenticator, so these are the last factors");
-    assert.match((await request(own.port, { path: "/people/alex", headers: cookieFor(session) })).body, /This is your last second factor/);
+    assert.match((await request(own.port, { path: "/people/alex", headers: cookieFor(session) })).body, /This account must keep a second factor/);
   } finally {
     await own.close();
   }

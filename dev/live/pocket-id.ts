@@ -130,7 +130,7 @@ try {
   let keys = 0;
   const makeKey = async (scopes: string[], seconds = 3600) =>
     (await call<{ token: string }>({ cookie }, "POST", "/api/api-keys", { name: `key ${++keys}`, expiresAt: new Date(Date.now() + seconds * 1000).toISOString(), scopes })).data.token;
-  const adapter = (token: string, log = logged) => new PocketId({ url: API, token, adminUser: ADMIN, log });
+  const adapter = (token: string, log = logged) => new PocketId({ url: API, token, log });
   const token = await makeKey(SCOPES);
   // Used at the end, long after it has expired.
   const shortLived = await makeKey(SCOPES, 5);
@@ -259,12 +259,12 @@ try {
   assert.equal(summary?.passkeys, 2);
   assert.ok(summary.lastSignIn && Math.abs(Date.now() - summary.lastSignIn.getTime()) < 60_000);
   const [first, second] = details.factors;
-  await assert.rejects(provider.removeFactor(await find("nogroups"), first!.id), NotFoundError, "only from the person it belongs to");
-  assert.equal((await provider.removeFactor(guest, first!.id)).name, first!.name);
-  await assert.rejects(provider.removeFactor(guest, first!.id), NotFoundError);
+  await assert.rejects(provider.removeFactor(await find("nogroups"), first!.id, false), NotFoundError, "only from the person it belongs to");
+  assert.equal((await provider.removeFactor(guest, first!.id, false)).name, first!.name);
+  await assert.rejects(provider.removeFactor(guest, first!.id, false), NotFoundError);
   assert.deepEqual((await provider.details(guest)).factors?.map(({ id }) => id), [second!.id]);
-  assert.equal(await provider.removePasskeys(guest), 1);
-  await assert.rejects(provider.removePasskeys(guest), NotFoundError);
+  assert.equal(await provider.removePasskeys(guest, false), 1);
+  await assert.rejects(provider.removePasskeys(guest, false), NotFoundError);
 
   // -------------------------------------------------- signing in to this app
   const app = `https://localhost:${APP_PORT}`;
@@ -305,8 +305,8 @@ try {
   ada = await find(ADMIN);
   details = await withAdminAccess.details(ada);
   assert.equal(details.factors?.length, 1);
-  await assert.rejects(withAdminAccess.removeFactor(ada, details.factors[0]!.id), LockoutError);
-  await assert.rejects(withAdminAccess.removePasskeys(ada), LockoutError);
+  await assert.rejects(withAdminAccess.removeFactor(ada, details.factors[0]!.id, true), LockoutError);
+  await assert.rejects(withAdminAccess.removePasskeys(ada, true), LockoutError);
   assert.equal(details.signIns?.[0]?.method, "Passkey");
 
   step("a link made on the page");

@@ -1,5 +1,5 @@
 import type { ProviderSettings } from "../config.ts";
-import { refuseDeletingAdmin, refuseDisablingAdmin, refuseLastFactor } from "../guard.ts";
+import { refuseLastFactor } from "../guard.ts";
 import type { Ban, Details, Directory, Factor, Features, Link, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
 import { ConflictError, NotFoundError, ProviderError, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
@@ -10,7 +10,7 @@ import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionO
  * in to add their first.
  */
 
-export type PocketIdSettings = Omit<Extract<ProviderSettings, { kind: "pocket-id" | "authentik" }>, "kind"> & { adminUser: string; log: (message: string) => void };
+export type PocketIdSettings = Omit<Extract<ProviderSettings, { kind: "pocket-id" | "authentik" }>, "kind"> & { log: (message: string) => void };
 
 interface Group {
   id: string;
@@ -77,12 +77,10 @@ export class PocketId implements Provider {
     asksForFactor: false,
     deleteWarning: "Apps will treat anyone added later with this username as someone new. To keep their app accounts, disable this person instead.",
   };
-  readonly #admin: string;
   readonly #api: Api;
   readonly #log: (message: string) => void;
 
-  constructor({ url, token, adminUser, log }: PocketIdSettings) {
-    this.#admin = adminUser;
+  constructor({ url, token, log }: PocketIdSettings) {
     this.#log = log;
     this.#api = new Api({ name: this.name, url, authorize: () => ({ "X-API-Key": token }) });
   }
@@ -166,35 +164,33 @@ export class PocketId implements Provider {
   /** Disabling also ends every session they have at Pocket ID. */
   async setDisabled(person: Person, disabled: boolean, version: string): Promise<void> {
     const user = await this.#current(person, version);
-    if (disabled) refuseDisablingAdmin(user.username, this.#admin);
     await this.#refuseLdap(user);
     await this.#changeUser(user, "PATCH", "", { disabled });
   }
 
   async remove(person: Person, version: string): Promise<Outcome> {
     const user = await this.#current(person, version);
-    refuseDeletingAdmin(user.username, this.#admin);
     // Someone gone from LDAP stays here disabled, and can be deleted.
     if (!user.disabled) await this.#refuseLdap(user);
     await this.#changeUser(user, "DELETE", "");
     return {};
   }
 
-  async removeFactor(person: Person, id: string): Promise<Factor> {
+  async removeFactor(person: Person, id: string, keepOne: boolean): Promise<Factor> {
     const user = await this.#existing(person);
     const passkeys = await this.#passkeys(user.id);
     const passkey = passkeys.find((factor) => factor.id === id);
     if (!passkey) throw new NotFoundError("That passkey is already gone.");
-    refuseLastFactor(user.username, this.#admin, passkeys.length - 1);
+    refuseLastFactor(keepOne, passkeys.length - 1);
     await this.#deletePasskey(user, passkey);
     return passkey;
   }
 
-  async removePasskeys(person: Person): Promise<number> {
+  async removePasskeys(person: Person, keepOne: boolean): Promise<number> {
     const user = await this.#existing(person);
     const passkeys = await this.#passkeys(user.id);
     if (passkeys.length === 0) throw new NotFoundError("There are no passkeys to remove.");
-    refuseLastFactor(user.username, this.#admin, 0);
+    refuseLastFactor(keepOne, 0);
     for (const [done, passkey] of passkeys.entries()) {
       const remove = () => this.#deletePasskey(user, passkey);
       await (done > 0 ? orElse(`Only ${done} of ${passkeys.length} passkeys were removed. Try again for the rest.`, remove) : remove());

@@ -4,10 +4,12 @@ import { createServer } from "node:https";
 import { join } from "node:path";
 import { addAuditSamples, APPS, makeFixtureDir, resetFixtureDir } from "../fixtures/build.ts";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
+import { Admins } from "../src/admins.ts";
 import { createApp } from "../src/app.ts";
 import { AuditLog } from "../src/audit.ts";
 import { cookie } from "../src/http.ts";
 import type { Login } from "../src/oidc.ts";
+import type { Provider } from "../src/provider.ts";
 import { AutheliaDb } from "../src/providers/authelia/db.ts";
 import { Authelia } from "../src/providers/authelia/index.ts";
 import { UsersFile } from "../src/providers/authelia/users-file.ts";
@@ -52,17 +54,18 @@ const login: Login = {
   },
 };
 
+// DEV_PROVIDER=memory shows the pages for a provider with passkeys and no passwords.
+const provider: Provider = process.env.DEV_PROVIDER === "memory" ? new MemoryProvider("alex") : new Authelia({
+  users: new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups")),
+  db: new AutheliaDb(fixture.dbFile),
+  notificationFile: fixture.notificationFile,
+  log: (message) => console.error(message),
+});
+
 const app = createApp({
   publicOrigin: origin,
-  adminUser: "alex",
-  // DEV_PROVIDER=memory shows the pages for a provider with passkeys and no passwords.
-  provider: process.env.DEV_PROVIDER === "memory" ? new MemoryProvider("alex") : new Authelia({
-    adminUser: "alex",
-    users: new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups")),
-    db: new AutheliaDb(fixture.dbFile),
-    notificationFile: fixture.notificationFile,
-    log: (message) => console.error(message),
-  }),
+  admins: new Admins({ user: "alex", group: "admins" }),
+  provider,
   apps: APPS,
   audit: new AuditLog(fixture.dataDir),
   login,
@@ -72,7 +75,7 @@ const app = createApp({
 
 const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
   if (req.method === "GET" && req.url === "/dev/sign-in") {
-    const session = sessions.create({ sub: "dev", username: "alex", name: "Alex" });
+    const session = sessions.create({ id: provider instanceof MemoryProvider ? provider.idOf("alex") : "alex", sub: "dev", username: "alex" });
     res.writeHead(303, { "Set-Cookie": cookie(SESSION_COOKIE, session.id, { sameSite: "Strict" }), Location: "/" });
     res.end();
     return;

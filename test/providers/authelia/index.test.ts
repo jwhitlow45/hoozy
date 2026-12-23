@@ -12,7 +12,6 @@ test("Authelia does what every provider must", async () => {
   const fixture = makeFixtureDir({ samples: true });
   const logged: string[] = [];
   const provider = new Authelia({
-    adminUser: "alex",
     users: new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups"), { quietMs: 0 }),
     db: new AutheliaDb(fixture.dbFile),
     notificationFile: fixture.notificationFile,

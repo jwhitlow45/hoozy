@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ABSOLUTE_MS, IDLE_MS, LOGIN_MS, sameSecret, SessionStore } from "../src/session.ts";
 
-const user = { sub: "sub-alex", username: "alex", name: "Alex" };
+const user = { id: "alex", sub: "sub-alex", username: "alex" };
 
 test("session IDs and CSRF tokens are 256 random bits, different every time", () => {
   const store = new SessionStore();
