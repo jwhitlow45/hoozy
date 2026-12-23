@@ -11,7 +11,7 @@
  * Alignment lines. The header, the page and every card share one column,
  * and all text shares one pair of lines inside it, --card-inset in from the
  * column's edges. Cards and notices are the only things that reach the
- * column's edges, and their text lands on those lines. Titles, the back
+ * column's edges, and their text, or the icon before it, lands on those lines. Titles, the back
  * link, the header and card contents all start on the left line, and
  * chevrons, row buttons and Sign out end on the right one.
  *
@@ -263,7 +263,8 @@ summary {
 
 .column {
   width: 100%;
-  max-width: var(--column);
+  /* Sideways on an iPhone the column ends inside the notch, unless the page is zoomed. Then this keeps it there. */
+  max-width: min(var(--column), calc(100vw - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -361,16 +362,20 @@ summary {
 }
 
 @media (min-width: 24rem) {
-  .nav {
-    column-gap: var(--space-3);
-  }
-
   .nav a {
     gap: var(--space-1);
   }
 
   .nav .icon {
     display: block;
+  }
+}
+
+/* On a phone they share out the line between them, from the left text line to the right. */
+@media (24rem <= width < 30rem) {
+  .nav {
+    column-gap: var(--space-2);
+    justify-content: space-between;
   }
 }
 
@@ -387,7 +392,6 @@ summary {
 
 @media (min-width: 40rem) {
   .nav {
-    column-gap: var(--space-5);
     order: 0;
     flex: 1;
     align-self: stretch;
@@ -422,7 +426,7 @@ summary {
 
 .page {
   gap: var(--space-5);
-  /* Clear of an iPhone's home bar at the bottom. Sideways, the column already ends well inside the notch. */
+  /* Clear of an iPhone's home bar at the bottom. */
   padding-block: var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 

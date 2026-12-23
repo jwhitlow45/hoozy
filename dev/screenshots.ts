@@ -51,6 +51,7 @@ const SIZES = [
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
   { width: 844, height: 390 },
+  { width: 480, height: 320 },
 ];
 const ENGINES = [
   { name: "chromium", browser: chromium },
@@ -104,7 +105,7 @@ interface Measured {
  * Layout checks, run in the page. Every number is CSS pixels.
  *
  * The page has one text column: everything that reads as text, page titles
- * and card contents alike, starts on its left line and ends on its right
+ * and card contents alike, or the icon before it, starts on its left line and ends on its right
  * line, --card-inset inside the column's edges. Only boxes that hold text of
  * their own, cards and notices, reach the column's edges. Inside a field,
  * button, badge or code block the text starts --space-3 from the box's
@@ -298,7 +299,11 @@ function measure(): Measured {
     const beside = i === 0 && brand && box(line[0]!).top < box(brand).bottom && box(line[0]!).left > box(brand).right;
     if (!beside) on("left line: header links", startOf(line[0]!), left, line[0]);
     else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
-    for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, matchMedia("(24rem <= width < 40rem)").matches ? S3 : S5, line[j]);
+    const shared = matchMedia("(24rem <= width < 30rem)").matches;
+    if (shared) on("right line: header links", box(line.at(-1)!).right, right, line.at(-1));
+    const space = shared ? box(line[1]!).left - box(line[0]!).right : S5;
+    if (space < S2) problems.push(`header links are only ${round(space)} apart`);
+    for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, space, line[j]);
   }
   if (signOut) on("right line: sign out", textRight(signOut), right, signOut);
   if (brand && signOut && box(signOut).top < box(brand).bottom) on("centred: header", centre(box(signOut)), centre(box(brand)), signOut);

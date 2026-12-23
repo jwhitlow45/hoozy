@@ -772,10 +772,13 @@ test("every page with the header has the strip that keeps iOS from fading its to
   assert.ok(Number(height) > 10, "WebKit takes no notice of a shorter one");
 });
 
-test("a form sent back says so at the top, where a phone shows it first", async () => {
+test("the add form suits a phone: capitals in the name only, and what went wrong said at the top", async () => {
   const session = app.signIn();
   const { body: form } = await request(app.port, { path: "/add", headers: cookieFor(session) });
   assert.doesNotMatch(form, /Not saved/);
+  assert.match(form, /<meta name="viewport" content="[^"]*viewport-fit=cover">/, "or an iPhone reports no safe areas");
+  assert.match(form, /name="username"[^>]* autocapitalize="off"/);
+  assert.match(form, /name="displayname"[^>]* autocapitalize="words"/, "a phone's keyboard starts a name with a capital");
   const version = form.match(/name="version" value="([^"]*)"/)![1]!;
   const { status, body } = await postForm(app.port, "/add", session, { version, username: "Bad Name", displayname: "Somebody", mode: "temporary" });
   assert.equal(status, 422);

@@ -24,6 +24,7 @@ test("the apps are listed with how many people can open each, and each page has 
     const ticked = [...page.body.matchAll(/name="person" value="([^"]+)" checked/g)].map((m) => m[1]);
     assert.deepEqual(ticked, ["alex", "robin"]);
     assert.equal(page.body.match(/name="person"/g)?.length, 4);
+    assert.match(page.body, /<span class="name">Alex<\/span> <span class="meta">\(<span class="token">alex<\/span>\)<\/span> <span class="badge">You<\/span>/);
     for (const path of ["/apps/nope", "/apps/..%2f", "/apps/app-sonarr"]) assert.equal((await request(own.port, { path, headers: cookieFor(session) })).status, 404, path);
   } finally {
     await own.close();
