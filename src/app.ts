@@ -10,6 +10,7 @@ import { appRoutes } from "./routes/apps.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { changeRoutes } from "./routes/changes.ts";
 import { peopleRoutes } from "./routes/people.ts";
+import { setupRoutes } from "./routes/setup.ts";
 import { LOGIN_COOKIE, LOGIN_MS, sameSecret, SESSION_COOKIE, type Session } from "./session.ts";
 import { messagePage, signedInPage } from "./views/page.ts";
 
@@ -28,7 +29,7 @@ export function createApp(deps: AppDeps): App {
   const { sessions } = deps;
   const kit = createKit(deps);
   const { provider, admins, audit, endDates, alerts, now, log } = kit;
-  const routes = [...peopleRoutes(kit), ...appRoutes(kit), ...changeRoutes(kit), ...backupRoutes(kit)];
+  const routes = [...peopleRoutes(kit), ...appRoutes(kit), ...changeRoutes(kit), ...backupRoutes(kit), ...setupRoutes(kit)];
 
   /**
    * One change at a time, so two sent at once can't both pass a check that

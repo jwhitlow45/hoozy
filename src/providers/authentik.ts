@@ -1,6 +1,6 @@
 import type { ProviderSettings } from "../config.ts";
 import { refuseLastFactor } from "../guard.ts";
-import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
+import type { Ban, Check, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
 import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
@@ -138,6 +138,21 @@ export class Authentik implements Provider {
       factors: passkeys && totp && enrolled.map(({ factor }) => factor),
       signIns,
     };
+  }
+
+  async checks(): Promise<Check[]> {
+    const parts = [
+      ["passkeys", "/authenticators/admin/webauthn/?page_size=1"],
+      ["authenticator apps", "/authenticators/admin/totp/?page_size=1"],
+      ["sign\u2011ins", "/events/events/?page_size=1"],
+    ] as const;
+    return Promise.all(
+      parts.map(async ([what, path]): Promise<Check> =>
+        (await this.#ifReadable(this.#api.get(path)))
+          ? { state: "good", title: `The token can read ${what}` }
+          : { state: "note", title: `The token can’t read ${what}`, help: "To show them here, give its role the permission in authentik." },
+      ),
+    );
   }
 
   signIns(person: Person, page: number): Promise<SignInPage | undefined> {

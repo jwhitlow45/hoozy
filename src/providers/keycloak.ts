@@ -1,6 +1,6 @@
 import type { ProviderSettings } from "../config.ts";
 import { lasts, refuseLastFactor } from "../guard.ts";
-import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
+import type { Ban, Check, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
 import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
@@ -123,6 +123,18 @@ export class Keycloak implements Provider {
     const [factors, { events = [], problem }] = await Promise.all([this.#factors(person), this.#events(`max=${NEWEST_SIGN_INS + 1}&user=${segment(person.id)}`)]);
     // None is left out rather than shown as none, as Keycloak may have dropped or never saved the ones there were.
     return { problem, writable: true, factors, signIns: events.length > 0 ? pageOf(events, NEWEST_SIGN_INS) : undefined };
+  }
+
+  async checks(): Promise<Check[]> {
+    const [{ bruteForceProtected }, { events, problem }] = await Promise.all([this.#get<{ bruteForceProtected?: boolean }>(""), this.#events("max=1")]);
+    return [
+      bruteForceProtected
+        ? { state: "good", title: "Keycloak slows down password guessing" }
+        : { state: "fix", title: "Keycloak lets anyone guess passwords without end", help: "Turn on brute force detection, under Realm settings, Security defenses." },
+      events
+        ? { state: "good", title: "Keycloak saves sign\u2011ins" }
+        : { state: problem ? "fix" : "note", title: problem ? "Sign\u2011ins can’t be read" : "Keycloak doesn’t save sign\u2011ins", help: problem ?? "To show them here, turn on Save events, under Realm settings, Events, User events settings." },
+    ];
   }
 
   async signIns(person: Person, page: number): Promise<SignInPage | undefined> {

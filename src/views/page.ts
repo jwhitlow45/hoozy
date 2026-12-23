@@ -34,8 +34,8 @@ export interface Frame {
 export interface NavLink {
   href: string;
   label: string;
-  /** Whether the page being shown is the one it leads to. A page below it gets none. */
-  here: boolean;
+  /** Whether the page being shown is the one it leads to, or one below that. */
+  here: "page" | "section" | false;
 }
 
 /**
@@ -59,7 +59,7 @@ export function layout(frame: Frame, content: Part | { head: Part; body: Part })
 <body>
 <header class="bar"><div class="column bar-row">
 <a class="brand" href="/">Accounts</a>
-${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="page"`}>${label}</a>`)}</nav>`}
+${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${label}</a>`)}</nav>`}
 ${session && html`<form class="bar-end" method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form>`}
 </div></header>
 <main class="column page">

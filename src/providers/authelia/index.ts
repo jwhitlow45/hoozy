@@ -1,4 +1,4 @@
-import type { Backups, Ban, Code, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../../provider.ts";
+import type { Backups, Ban, Check, Code, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../../provider.ts";
 import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE } from "../../provider.ts";
 import { AutheliaDb, SCHEMA_VERSION, SchemaError } from "./db.ts";
 import { hashPassword } from "./hash.ts";
@@ -94,6 +94,25 @@ export class Authelia implements Provider {
 
   async news(): Promise<Pick<Overview, "bans" | "code">> {
     return { bans: this.#bans(), code: await this.#code() };
+  }
+
+  async checks(): Promise<Check[]> {
+    const { problem } = this.#database();
+    return [
+      (await this.#users.writable()) ? { state: "good", title: "The accounts file can be changed" } : { state: "fix", title: "The accounts file can’t be changed", help: "Let this container’s user write to users.yml, and mount it without :ro." },
+      problem === undefined ? { state: "good", title: "Authelia’s database can be read and changed" } : { state: "fix", title: "Authelia’s database can’t be fully used", help: problem },
+      await this.#codeCheck(),
+    ];
+  }
+
+  async #codeCheck(): Promise<Check> {
+    try {
+      if (await this.#code()) return { state: "good", title: "One\u2011time codes show here" };
+      return { state: "note", title: "No one\u2011time code to show yet", help: "They show here when Authelia writes its messages to a file, in place of sending email, and that file is mounted." };
+    } catch (error) {
+      this.#log(`notification file: ${(error as Error).message}`);
+      return { state: "fix", title: "One\u2011time codes can’t be read", help: "Let this container’s user read the file Authelia writes its messages to." };
+    }
   }
 
   async details({ username }: Person): Promise<PersonDetails> {

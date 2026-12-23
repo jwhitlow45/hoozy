@@ -392,6 +392,15 @@ withKeycloak("a lockout shows as a ban until it is lifted", async ({ keycloak, p
   assert.ok(!keycloak.seen.some((line) => line.includes("attack-detection")), "nobody is asked about when there are no lockouts");
 });
 
+withKeycloak("the setup page hears about the realm settings this app relies on", async ({ keycloak, provider }) => {
+  assert.deepEqual((await provider.checks()).map(({ state }) => state), ["good", "good"]);
+  keycloak.bruteForceProtected = false;
+  keycloak.eventsEnabled = false;
+  assert.deepEqual((await provider.checks()).map(({ state }) => state), ["fix", "note"]);
+  keycloak.refuse = /^GET \/events/;
+  assert.match((await provider.checks())[1]?.help ?? "", /Keycloak refused/);
+});
+
 withKeycloak("one token serves until shortly before it expires", async ({ keycloak, provider, another }) => {
   for (let i = 0; i < 20; i++) keycloak.addUser(`many-${i}`);
   await provider.overview(await provider.directory());

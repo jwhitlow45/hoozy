@@ -112,6 +112,16 @@ export class UsersFile {
     );
   }
 
+  /** Whether the file can be opened for a change. */
+  async writable(): Promise<boolean> {
+    try {
+      await (await open(this.path, "r+")).close();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The backups there are, newest first. */
   async backups(): Promise<{ id: string; time: Date }[]> {
     const names = await readdir(this.backupDir).catch((error: NodeJS.ErrnoException): string[] => {

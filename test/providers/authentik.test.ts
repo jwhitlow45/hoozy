@@ -362,6 +362,12 @@ withAuthentik("a long history comes a page at a time", async ({ authentik, provi
   assert.deepEqual(pages.map((page) => [page?.signIns.length, page?.more]), [[25, true], [5, false], [0, false]]);
 });
 
+withAuthentik("the setup page hears what the token may read", async ({ authentik, provider }) => {
+  assert.deepEqual((await provider.checks()).map(({ state }) => state), ["good", "good", "good"]);
+  authentik.refuse = /^GET \/events\//;
+  assert.deepEqual((await provider.checks()).map(({ state, title }) => [state, title]).at(-1), ["note", "The token can’t read sign\u2011ins"]);
+});
+
 withAuthentik("a flood of failed sign-ins is not read to its end", async ({ authentik, provider, find }) => {
   const alex = authentik.users[0]!;
   for (let i = 0; i < 2500; i++) authentik.signIn("login_failed", alex, { username: "alex" });

@@ -151,6 +151,15 @@ export interface Link {
   expires: Date | undefined;
 }
 
+/** One thing the setup page looks at. */
+export interface Check {
+  /** `fix` needs something done. `note` can be fine as it is. */
+  state: "good" | "note" | "fix";
+  title: string;
+  /** What to do about it, in whole sentences. */
+  help?: string;
+}
+
 export interface Backup {
   id: string;
   time: Date;
@@ -199,6 +208,8 @@ export interface Provider {
   signIns(person: Person, page: number): Promise<SignInPage | undefined>;
   add(person: NewPerson, version: string): Promise<Outcome>;
   update(person: Person, details: Details, version: string): Promise<void>;
+  /** What to know about this app's access to the provider, and about settings there it relies on. */
+  checks?(): Promise<Check[]>;
   /** The accounts as they were before earlier changes, to go back to. Left out where the provider's own backups are the way back. */
   readonly backups?: Backups;
   /** Changes the groups of several people at once, all or nothing. Left out where the provider takes them one at a time. */

@@ -99,7 +99,7 @@ export interface TestApp {
 }
 
 /** The real app on a local port, against fresh fixtures, with a stub in place of Authelia. */
-export async function startApp(options: { login?: Login; now?: () => number; provider?: Provider; apps?: AppList; admins?: Admins; alerts?: Alerts } = {}): Promise<TestApp> {
+export async function startApp(options: { login?: Login; now?: () => number; provider?: Provider; apps?: AppList; admins?: Admins; alerts?: Alerts; checksSecondFactor?: boolean } = {}): Promise<TestApp> {
   const fixture = makeFixtureDir({ samples: true });
   const sessions = new SessionStore(options.now);
   // No wait between edits: the tests make them faster than Authelia could reload, and nothing here reloads.
@@ -124,6 +124,7 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
     audit,
     endDates,
     alerts: options.alerts,
+    checksSecondFactor: options.checksSecondFactor ?? true,
     login,
     ...(options.now && { now: () => new Date(options.now!()) }),
     sessions,

@@ -22,6 +22,8 @@ export interface AppDeps {
   audit: AuditLog;
   endDates: EndDates;
   alerts?: Alerts | undefined;
+  /** Whether signing in here is refused without proof of a second factor. */
+  checksSecondFactor: boolean;
   login: Login;
   sessions: SessionStore;
   stylesheet: Buffer;
@@ -61,13 +63,19 @@ export function createKit(deps: AppDeps) {
   const { provider, apps, audit, admins, endDates, alerts } = deps;
   const site: Site = { name: provider.name, features: provider.features, apps, admins };
 
-  const pages = [{ href: "/", label: "People" }, ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps" }] : []), { href: "/log", label: "Changes" }];
+  /** The links at the top, each with what the paths of its own page and of those below it look like. */
+  const pages = [
+    { href: "/", label: "People", section: /^\/(add$|people\/|$)/ },
+    ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps", section: /^\/apps(\/|$)/ }] : []),
+    { href: "/log", label: "Changes", section: /^\/(log|backups)(\/|$)/ },
+    { href: "/setup", label: "Setup", section: /^\/setup(\/|$)/ },
+  ];
 
   function frame(ctx: Ctx, title: string): Frame & { session: Session } {
     const flash = ctx.session.flash;
     ctx.session.flash = undefined;
-    const path = ctx.req.url?.split("?")[0];
-    return { title, session: ctx.session, flash, nav: pages.map((page): NavLink => ({ ...page, here: page.href === path })) };
+    const path = ctx.req.url?.split("?")[0] ?? "";
+    return { title, session: ctx.session, flash, nav: pages.map(({ href, label, section }): NavLink => ({ href, label, here: href === path ? "page" : section.test(path) && "section" })) };
   }
 
   function done(ctx: Ctx, location: string, text: string): void {
@@ -153,5 +161,5 @@ export function createKit(deps: AppDeps) {
     return ctx.form.get(name) ?? "";
   }
 
-  return { provider, apps, audit, admins, endDates, alerts, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
 }

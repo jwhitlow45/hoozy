@@ -57,6 +57,7 @@ const app = createApp({
   apps,
   audit: new AuditLog(config.dataDir),
   endDates,
+  checksSecondFactor: config.secondFactorAmr !== undefined,
   alerts: config.alerts && new Alerts(config.alerts, { publicOrigin: config.publicOrigin, log }),
   login: new OidcLogin({
     issuer: config.oidcIssuer,

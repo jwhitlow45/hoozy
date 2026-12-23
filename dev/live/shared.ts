@@ -88,6 +88,7 @@ export async function startApp(port: number, env: Record<string, string>): Promi
     apps: APPS,
     audit: new AuditLog(config.dataDir),
     endDates: new EndDates(config.dataDir),
+    checksSecondFactor: config.secondFactorAmr !== undefined,
     login: new OidcLogin({
       issuer: config.oidcIssuer,
       clientId: config.oidcClientId,

@@ -2,16 +2,18 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:https";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { addAuditSamples, APPS, makeFixtureDir, resetFixtureDir } from "../fixtures/build.ts";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
 import { Admins } from "../src/admins.ts";
+import { Alerts } from "../src/alerts.ts";
 import { createApp } from "../src/app.ts";
 import { AuditLog } from "../src/audit.ts";
 import { EndDates } from "../src/end-dates.ts";
 import { cookie } from "../src/http.ts";
 import type { Login } from "../src/oidc.ts";
 import type { Provider } from "../src/provider.ts";
-import { AutheliaDb } from "../src/providers/authelia/db.ts";
+import { AutheliaDb, formatSqlTime } from "../src/providers/authelia/db.ts";
 import { Authelia } from "../src/providers/authelia/index.ts";
 import { UsersFile } from "../src/providers/authelia/users-file.ts";
 import { SESSION_COOKIE, SessionStore } from "../src/session.ts";
@@ -38,6 +40,16 @@ const port = Number(process.env.DEV_PORT ?? "8443");
 const origin = `https://localhost:${port}`;
 const fixture = makeFixtureDir({ samples: true });
 addAuditSamples(fixture.dataDir, new Date());
+addSignIns(new Date());
+
+/** Enough of a history to need a second page. */
+function addSignIns(now: Date): void {
+  const db = new DatabaseSync(fixture.dbFile);
+  const add = db.prepare("INSERT INTO authentication_logs (id, time, successful, banned, username, auth_type, remote_ip, request_method) VALUES (?, ?, 1, 0, ?, ?, '2001:db8:85a3:1234:5678:8a2e:370:7334', 'POST')");
+  // Before the other samples, by ID as well as by time.
+  for (let i = 1; i <= 40; i++) add.run(-i, formatSqlTime(new Date(now.getTime() - (i + 3) * 20 * 60 * 60 * 1000)), "maximilian.alexander-longname_x", i % 3 === 0 ? "WebAuthn" : "1FA");
+  db.close();
+}
 
 // HTTPS even locally, because the session cookie is __Host- and Secure, and
 // WebKit does not store a Secure cookie from plain http://localhost.
@@ -57,7 +69,8 @@ const login: Login = {
 
 // DEV_PROVIDER=memory shows the pages for a provider with passkeys and no passwords.
 const provider: Provider = process.env.DEV_PROVIDER === "memory" ? new MemoryProvider("alex") : new Authelia({
-  users: new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups")),
+  // No wait between edits, as no Authelia watches this file.
+  users: new UsersFile(fixture.usersFile, join(fixture.dataDir, "backups"), { quietMs: 0 }),
   db: new AutheliaDb(fixture.dbFile),
   notificationFile: fixture.notificationFile,
   log: (message) => console.error(message),
@@ -70,6 +83,9 @@ const app = createApp({
   apps: APPS,
   audit: new AuditLog(fixture.dataDir),
   endDates: new EndDates(fixture.dataDir),
+  checksSecondFactor: true,
+  // Nothing leaves this machine: every alert is taken as sent.
+  alerts: new Alerts({ url: "https://ntfy.example.com/accounts", format: "ntfy", token: undefined }, { publicOrigin: origin, log: console.error, fetch: async () => new Response() }),
   login,
   sessions,
   stylesheet: readFileSync(new URL("../src/style.css", import.meta.url)),
@@ -86,6 +102,7 @@ const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }
     const now = new Date();
     resetFixtureDir(fixture, { samples: true, now });
     addAuditSamples(fixture.dataDir, now);
+    addSignIns(now);
     res.writeHead(204);
     res.end();
     return;
