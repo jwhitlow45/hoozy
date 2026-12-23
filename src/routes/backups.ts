@@ -35,7 +35,7 @@ export function backupRoutes(kit: Kit): Route[] {
     await attempt(ctx, "/backups", async () => {
       const { backup, contents } = await find(raw);
       refuseWithoutAdmins(contents.people, ctx.directory.people, ctx.me.username, admins);
-      sendHtml(ctx.res, 200, views.restorePage(frame(ctx, "Restore a backup"), backup, views.differences(ctx.directory.people, contents, apps), backups, ctx.directory.version, now()));
+      sendHtml(ctx.res, 200, views.restorePage(frame(ctx, "Restore a backup"), backup, views.differences(ctx.directory.people, contents, apps, endDates), contents.passwords.includes(ctx.me.username), backups, ctx.directory.version, now()));
     });
   });
 

@@ -2,6 +2,7 @@ import { describe } from "../actions.ts";
 import type { AppList } from "../apps.ts";
 import type { AuditEntry } from "../audit.ts";
 import { type Html, html, type Part } from "../html.ts";
+import type { EndDates } from "../end-dates.ts";
 import type { Backup, BackupContents, Backups, Person } from "../provider.ts";
 import type { Session } from "../session.ts";
 import { back, csrfField, dots, type Frame, layout, listed, prose, time } from "./page.ts";
@@ -19,14 +20,16 @@ export interface Difference {
   facts: string[];
   /** Whether they have no account now. */
   returns?: boolean;
+  /** Whether they could sign in again, with no last day to stop them. */
+  opens?: boolean;
 }
 
-export function differences(now: Person[], then: BackupContents, apps: AppList): Difference[] {
+export function differences(now: Person[], then: BackupContents, apps: AppList, endDates: Pick<EndDates, "of">): Difference[] {
   const found: Difference[] = [];
   for (const old of then.people) {
     const person = now.find(({ username }) => username === old.username);
     if (!person) {
-      found.push({ name: old.displayname, facts: [old.disabled ? "Comes back, disabled" : "Comes back"], returns: true });
+      found.push({ name: old.displayname, facts: [old.disabled ? "Comes back, disabled" : "Comes back"], returns: true, opens: !old.disabled });
       continue;
     }
     const facts: string[] = [];
@@ -43,7 +46,7 @@ export function differences(now: Person[], then: BackupContents, apps: AppList):
       if (lost.length > 0) facts.push(`Loses ${what}${lost.length > 1 ? "s" : ""} ${listed(lost)}`);
     }
     if (then.others.includes(old.username)) facts.push("Other details change");
-    if (facts.length > 0) found.push({ name: person.displayname, facts });
+    if (facts.length > 0) found.push({ name: person.displayname, facts, opens: person.disabled && !old.disabled && endDates.of(person.id) === undefined });
   }
   for (const person of now) if (!then.people.some(({ username }) => username === person.username)) found.push({ name: person.displayname, facts: ["Is deleted"] });
   return found;
@@ -75,7 +78,7 @@ ${dots([what(backup)])}
   });
 }
 
-export function restorePage(frame: Frame & { session: Session }, backup: Backup, changes: Difference[], { leaves, missing }: Backups, version: string, now: Date): Html {
+export function restorePage(frame: Frame & { session: Session }, backup: Backup, changes: Difference[], ownPassword: boolean, { leaves, missing }: Backups, version: string, now: Date): Html {
   return layout(frame, {
     head: html`${back("/backups", "Backups")}
 <h1>Restore this backup?</h1>`,
@@ -89,6 +92,8 @@ ${changes.map((change) => html`<li class="item"><span class="item-text">
 ${dots(change.facts)}
 </span></li>`)}
 </ul>
+${ownPassword && html`<p>${prose("You get an earlier password back yourself. Be sure you still know it.")}</p>`}
+${changes.some((change) => change.opens) && html`<p>${prose("Backups don’t hold last days, so whoever comes back or is enabled again has none.")}</p>`}
 <p class="meta">${prose(`${leaves} ${changes.some((change) => change.returns) ? `${missing} ` : ""}A backup of the accounts as they are now is made first.`)}</p>`}
 <div class="actions">${changes.length > 0 && html`<button class="button danger confirm">Restore</button>`}<a class="button quiet" href="/backups">${changes.length > 0 ? "Cancel" : "Back"}</a></div>
 </form>`,

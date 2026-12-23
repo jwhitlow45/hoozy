@@ -125,3 +125,30 @@ test("a provider with no backups here has no page for them", async () => {
 async function requestAs(own: TestApp, session: ReturnType<TestApp["signIn"]>, path: string): Promise<string> {
   return (await request(own.port, { path, headers: cookieFor(session) })).body.replaceAll("\u00a0", " ");
 }
+
+test("a restore says who comes back without a last day, and that your own password goes back", async () => {
+  const own = await startApp();
+  try {
+    const session = own.signIn();
+    const newest = async () => /href="\/backups\/([^"]+)"/.exec(await page(own, "/backups"))![1]!;
+    const words = async (backup: string) => (await page(own, `/backups/${backup}`)).replaceAll("\u00a0", " ");
+    const [noDay, password] = [/whoever comes back or is enabled again has none/, /You get an earlier password back yourself/];
+
+    await own.endDates.set("robin", "2020-01-01");
+    await own.tick();
+    const beforeEnd = await newest();
+    assert.match(await words(beforeEnd), noDay);
+    assert.doesNotMatch(await words(beforeEnd), password);
+    await own.endDates.set("robin", "2099-01-01");
+    assert.doesNotMatch(await words(beforeEnd), noDay, "someone disabled early still has their day");
+
+    await postForm(own.port, "/people/robin/delete", session, { version: await version(own), confirm: "robin" });
+    assert.doesNotMatch(await words(await newest()), noDay, "they come back disabled");
+    assert.match(await words(beforeEnd), noDay);
+
+    await postForm(own.port, "/people/alex/password", session, { version: await version(own), password: "a long enough password", password2: "a long enough password" });
+    assert.match(await words(await newest()), password);
+  } finally {
+    await own.close();
+  }
+});
