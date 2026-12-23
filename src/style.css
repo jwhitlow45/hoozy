@@ -1026,12 +1026,21 @@ summary {
   flex: 0 0 100%;
 }
 
-/* A name with one short fact at the far end, beside the chevron. The fact goes below only where both can't fit. */
+/*
+ * A name with one short fact at the far end, beside the chevron. The fact goes
+ * below only where both can't fit. Centred, as the icon and the chevron are:
+ * smaller text on the name's baseline would sit lower than all three.
+ */
 .row-text.line {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+}
+
+/* As tall as the name's line. A shorter one is centred on half a pixel, which Chromium rounds down the page. */
+.row-text.line > .meta {
+  line-height: 1.5rem;
 }
 
 @media (hover: hover) {

@@ -258,6 +258,19 @@ function measure(): Measured {
     return t.rects[0]!.top + ascent;
   };
 
+  /**
+   * The middle of a capital letter, which is where a line of text looks
+   * centred. Box positions alone miss it. Chromium paints a line of text on
+   * a whole pixel, whatever position it reports.
+   */
+  const lettersMiddle = (el: Element) => {
+    const text = texts(el)[0]!;
+    pen.font = fontOf(text.node.parentElement!);
+    pen.textBaseline = "alphabetic";
+    const line = navigator.userAgent.includes("Chrome") ? Math.round(baseline(text)) : baseline(text);
+    return line - pen.measureText("H").actualBoundingBoxAscent / 2;
+  };
+
   /** Elements grouped into the lines they wrap onto. */
   const byLine = <T extends Element>(els: T[]) => {
     const lines: T[][] = [];
@@ -542,7 +555,7 @@ function measure(): Measured {
       const [app, reach] = text.matches(".line") ? [...text.children] : [];
       if (app && reach && box(reach).top < box(app).bottom - 1) {
         on("right line: row fact", box(reach).right, box(text).right, row);
-        on("baseline: row name and fact", baseline(texts(reach)[0]!), baseline(texts(app)[0]!), row);
+        on("middle of the letters: row name and fact", lettersMiddle(reach), lettersMiddle(app), row);
       }
       on("right line: chevron tip", tip(chevron, row, "right"), cardRight, row);
       const badges = row.querySelector(".badges");
