@@ -200,7 +200,7 @@ ${details.signIns && signInsCard(person, details.signIns, now)}
 <h2 id="account">Account</h2>
 ${kept
   ? html`<p class="meta">${prose(`This is ${self ? "your" : "the main admin’s"} account, so it can’t be disabled or deleted here.`)}</p>`
-  : html`<p class="meta">${prose(`${person.disabled ? "Enable the account to allow sign\u2011in again" : "Disable the account to block sign\u2011in until you enable it again"}${details.writable ? ", or delete it for good" : ""}.`)}</p>
+  : html`<p class="meta">${prose(person.disabled ? "Enable the account to allow sign in again." : "Disable the account to block sign in until you enable it again.")}</p>
 <div class="actions">
 <form method="post" action="${personPath(person.username, person.disabled ? "/enable" : "/disable")}">${csrfField(session)}<input type="hidden" name="version" value="${person.version}"><button class="button small">${person.disabled ? "Enable" : "Disable"}</button></form>
 ${details.writable && html`<a class="button small danger" href="${personPath(person.username, "/delete")}">${MARKS.trash}Delete person</a>`}
