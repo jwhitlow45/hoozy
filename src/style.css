@@ -286,10 +286,8 @@ summary {
 }
 
 @supports (-webkit-touch-callout: none) {
-  /* No bounce at the ends, which pulls the header off the top edge and shows the page's color above it. */
   html {
     scroll-padding-top: 0.75rem;
-    overscroll-behavior-y: none;
   }
 
   .top-edge {
