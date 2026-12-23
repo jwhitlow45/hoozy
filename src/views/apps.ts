@@ -50,7 +50,7 @@ ${dots([html`Group&nbsp;${token(app.group)}`, reach(app, people)])}
 ${csrfField(frame.session)}
 ${has.map((person) => html`<input type="hidden" name="had" value="${person.username}">`)}
 <fieldset class="choices">
-<legend>Who can open it</legend>
+<legend><h2>Who can open it</h2></legend>
 ${people.map(
   (person) => html`<label class="choice"><input type="checkbox" name="person" value="${person.username}"${has.includes(person) && html` checked`}><span class="choice-text">
 <span class="name">${person.displayname}</span> <span class="meta">(${token(person.username)})</span>${badges(site, person, me)}

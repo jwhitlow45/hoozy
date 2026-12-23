@@ -587,7 +587,11 @@ function measure(): Measured {
     // A choice's text, without the padding that makes its target tap-sized.
     const textOf = (el: Element) => ({ top: box(el).top + length(el, "padding-top"), bottom: box(el).bottom - length(el, "padding-bottom") });
     const legend = set.querySelector("legend");
-    if (legend && choices[0]) gap("label, help, field and error", textOf(choices[0]).top - box(legend).bottom, S1, choices[0]);
+    // The name of a card's only field is the card's title, and looks like the other cards' titles.
+    const title = legend?.querySelector("h2");
+    const alone = set.parentElement!.matches(".card") && !set.parentElement!.querySelector(":scope > .field") && set.parentElement!.querySelectorAll(":scope > fieldset").length === 1;
+    if (legend && alone && !title) problems.push(`${describe(legend)} names the whole card but is not its title`);
+    if (legend && choices[0]) gap(title ? "card title to body" : "label, help, field and error", textOf(choices[0]).top - box(legend).bottom, title ? S4 : S1, choices[0]);
     for (let i = 1; i < choices.length; i++) gap("between choices", box(choices[i]!).top - box(choices[i - 1]!).bottom, S1, choices[i]);
     const typed = set.querySelector(".typed");
     const firstTyped = typed && [...typed.children].find(shown);

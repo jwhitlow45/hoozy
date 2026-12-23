@@ -1044,6 +1044,11 @@ legend {
   margin-bottom: var(--space-1);
 }
 
+/* It names the whole card here, not one field in it. */
+legend:has(> h2) {
+  margin-bottom: var(--space-4);
+}
+
 /*
  * A choice is a full tap target, with its text centred in it on one line.
  * The radio sits on the label's first line, so a label that wraps at large
