@@ -11,7 +11,7 @@ import type { Session } from "../session.ts";
 import { QUERY_MAX } from "../search.ts";
 import { PASSWORD_MIN } from "../validate.ts";
 import { recentCard } from "./changes.ts";
-import { back, badges, chips, csrfField, dots, fact, factRow, field, type FieldErrors, formError, type Frame, groupChips, layout, listed, nameOf, personPath, picker, problemNotice, prose, type Site, time, token } from "./page.ts";
+import { back, badges, chips, csrfField, dots, fact, field, type FieldErrors, formError, type Frame, groupChips, layout, listed, nameOf, personPath, picker, problemNotice, prose, type Site, time, token } from "./page.ts";
 
 /** The people list, one person's page, and the forms about them. */
 
@@ -74,32 +74,37 @@ ${query !== "" && html`<a class="button quiet" href="/">Clear</a>`}
 </form>`;
 }
 
-/** What is known about how someone signs in. Undefined parts are left out rather than guessed at. */
-function factorFacts(summary: Summary | undefined): (Html | false | undefined)[] {
+/**
+ * How many passkeys, authenticator apps and apps someone has, each in the
+ * same place for everyone in the list. What the provider doesn't say is left
+ * out rather than guessed at. The zeros stand out where it is certain that
+ * someone has no second factor.
+ */
+function counts(site: Site, person: Person, summary: Summary | undefined): Html {
   const { passkeys, totp, others }: Partial<Summary> = summary ?? {};
-  if (passkeys === 0 && !totp && others) return [fact(ICONS.shield, "Other second factor")];
-  if (passkeys === 0 && totp === false) return [fact(MARKS.unlocked, others === false ? "No second factor" : "No passkey or authenticator app")];
-  return [
-    passkeys !== undefined && passkeys > 0 && fact(ICONS.key, plural(passkeys, "passkey")),
-    passkeys === 0 && totp === undefined && fact(MARKS.unlocked, "No passkey"),
-    totp && fact(MARKS.phone, "Authenticator app"),
-  ];
+  const unprotected = !person.disabled && passkeys === 0 && totp === false && others === false;
+  const apps = site.apps.of(person.groups).length;
+  const factor = unprotected ? "warn" : "";
+  return html`<span class="meta counts">${passkeys !== undefined && count(ICONS.key, passkeys, plural(passkeys, "passkey"), factor)}${totp !== undefined && count(MARKS.phone, totp ? 1 : 0, totp ? "Authenticator app" : "No authenticator app", factor)}${site.apps.all.length > 0 && count(ICONS.app, apps, plural(apps, "app"))}</span>`;
 }
 
+function count(icon: Html, number: number, words: string, className = ""): Html {
+  return html`<span class="count${number > 0 ? " some" : className && ` ${className}`}" role="img" aria-label="${words}" title="${words}">${icon}${String(number)}</span>`;
+}
+
+/** Each kind of fact has a line of its own, so it is in the same place for everyone in the list. */
 function personRow(site: Site, person: Person, overview: Overview, until: string | undefined, me: string, now: Date): Html {
   const summary = overview.summaries.get(person.username);
   const failures = summary?.failuresToday ?? 0;
   return html`<li><a class="row" href="${personPath(person.username)}">
-<span class="row-text">
 <span class="row-name"><span class="name">${person.displayname}</span>${badges(site, person, me)}</span>
+<span class="row-text">
 ${dots([token(person.username), person.email && token(person.email)])}
-${factRow([
-  ...factorFacts(summary),
-  appCount(site, person.groups),
-  summary?.lastSignIn ? fact(MARKS.clock, html`Signed in ${time(summary.lastSignIn, now)}`) : overview.knowsSignIns && fact(MARKS.clock, "Never signed in"),
-  until !== undefined && !person.disabled && fact(MARKS.calendar, `Last day ${day(until, now)}`),
-  failures > 0 && fact(MARKS.alert, `${plural(failures, "failed sign\u2011in")} today`, "bad"),
-])}
+${counts(site, person, summary)}
+${!summary?.passkeys && !summary?.totp && summary?.others && fact(ICONS.shield, "Other second factor")}
+${summary?.lastSignIn ? fact(MARKS.clock, html`Signed in ${time(summary.lastSignIn, now)}`) : overview.knowsSignIns && fact(MARKS.clock, "Never signed in")}
+${until !== undefined && !person.disabled && fact(MARKS.calendar, `Last day ${day(until, now)}`)}
+${failures > 0 && fact(MARKS.alert, `${plural(failures, "failed sign\u2011in")} today`, "bad")}
 ${chips("Groups", groupChips(site, person.groups))}
 </span>
 <span class="chevron" aria-hidden="true"></span>
@@ -122,12 +127,6 @@ ${code === null ? html`<p>No code waiting.</p>` : sentCode(code, now)}
 function sentCode(code: Code, now: Date): Html {
   return html`${code.code ? copyable(html`<p class="code">${code.code}</p>`) : html`<p>${code.subject || "A message with no code"}</p>`}
 ${dots([html`Sent to&nbsp;${code.recipient ? token(code.recipient) : "someone"}`, code.date ? time(code.date, now, { capital: true }) : code.dateText, code.ip && html`From&nbsp;${token(code.ip)}`])}`;
-}
-
-function appCount({ apps }: Site, groups: string[]): Html | undefined {
-  if (apps.all.length === 0) return undefined;
-  const count = apps.of(groups).length;
-  return fact(ICONS.app, count === apps.all.length ? "All apps" : count === 0 ? "No apps" : plural(count, "app"));
 }
 
 function bansCard(bans: Ban[], names: ReadonlyMap<string, string>, session: Session | undefined, writable: boolean, now: Date): Html {

@@ -431,7 +431,7 @@ function measure(): Measured {
     const cardRight = edge.right - inset;
 
     // From the card's outer edge to the first and last things in it.
-    const inner = card.matches(".rows") ? [...card.querySelectorAll(".row-text")] : [...card.children].filter((k) => shown(k) && !k.matches("input[type=hidden]"));
+    const inner = card.matches(".rows") ? [...card.querySelectorAll(".row > .row-name, .row-text")] : [...card.children].filter((k) => shown(k) && !k.matches("input[type=hidden]"));
     if (inner.length > 0) {
       gap("card edge to content", flow(inner[0]!).top - edge.top, S4, card);
       gap("card edge to content", edge.bottom - flow(inner.at(-1)!).bottom, S4, card);
@@ -446,7 +446,8 @@ function measure(): Measured {
 
     const textual = card.querySelectorAll("h2, :scope > p:not(.secret), .item-title, .item-text > span:not(.dots), .item > .meta, .row-name, .field > label, .field > .help, .field > .field-error, legend, .facts dt, .go");
     for (const el of new Set(textual)) if (shown(el) && !el.closest(".picker, .icon ~ .row-text")) on("left line: card text", textLeft(el), wordsAt(el, cardLeft), el);
-    for (const row of card.querySelectorAll(".dots, .fact-row")) {
+    for (const fact of card.querySelectorAll(".fact")) on("left line: card text", startOf(fact), cardLeft, fact);
+    for (const row of card.querySelectorAll(".dots, .counts")) {
       for (const line of byLine([...row.children].filter(shown))) on("left line: card text", startOf(line[0]!), wordsAt(row, cardLeft), line[0]);
     }
     for (const mark of card.querySelectorAll(".marked > .icon")) {
@@ -454,8 +455,8 @@ function measure(): Measured {
       on("left line: row mark", box(mark).left, cardLeft, mark);
       on("centred: row mark", centre(box(mark)), (line.top + line.bottom) / 2, mark);
     }
-    for (const icon of card.querySelectorAll(".fact > .icon")) {
-      const line = texts(icon.nextElementSibling!)[0]!.rects[0]!;
+    for (const icon of card.querySelectorAll(".fact > .icon, .count > .icon")) {
+      const line = texts(icon.parentElement!)[0]!.rects[0]!;
       on("centred: fact icon", centre(box(icon)), (line.top + line.bottom) / 2, icon);
     }
 
@@ -538,12 +539,15 @@ function measure(): Measured {
         on("centred: row icon", centre(box(icon)), centre(box(text)), row);
       }
       const chevron = row.querySelector(".chevron");
-      const [name, fact] = text.matches(".line") ? [...text.children] : [];
-      if (name && fact && box(fact).top < box(name).bottom - 1) {
-        on("right line: row fact", box(fact).right, box(text).right, row);
-        on("baseline: row name and fact", baseline(texts(fact)[0]!), baseline(texts(name)[0]!), row);
+      const [app, reach] = text.matches(".line") ? [...text.children] : [];
+      if (app && reach && box(reach).top < box(app).bottom - 1) {
+        on("right line: row fact", box(reach).right, box(text).right, row);
+        on("baseline: row name and fact", baseline(texts(reach)[0]!), baseline(texts(app)[0]!), row);
       }
       on("right line: chevron tip", tip(chevron, row, "right"), cardRight, row);
+      const badges = row.querySelector(".badges");
+      const name = row.querySelector(".name");
+      if (badges && name && box(badges).top < box(name).bottom) on("as far from the edge: name and badge", box(row).right - box(badges).right, textLeft(name)! - box(row).left, row);
       on("centred: chevron", chevron ? centre(box(chevron)) : centre(box(row)), centre(box(text)), row);
     }
 
@@ -551,7 +555,7 @@ function measure(): Measured {
     for (const list of card.querySelectorAll(".list, .rows")) {
       const rows = [...list.children].filter(shown);
       const content = (row: Element) => {
-        const parts = [...row.querySelectorAll(".item-text, .row-text, :scope > .button, :scope > form > .button, :scope > .meta")].filter(shown).map(box);
+        const parts = [...row.querySelectorAll(".item-text, .row > .row-name, .row-text, :scope > .button, :scope > form > .button, :scope > .meta")].filter(shown).map(box);
         return { top: Math.min(...parts.map((p) => p.top)), bottom: Math.max(...parts.map((p) => p.bottom)) };
       };
       for (let i = 1; i < rows.length; i++) {
@@ -608,7 +612,9 @@ function measure(): Measured {
   }
 
   // ------------------------------------------------------------ baselines
-  for (const row of document.querySelectorAll(".dots, .fact-row")) {
+  const places = [...document.querySelectorAll(".counts")].map((counts) => [...counts.children].map((count) => box(count).left));
+  for (const [i, lefts] of places.entries()) for (const [n, left] of lefts.entries()) on("same place: counts", left, places[0]![n]!, document.querySelectorAll(".counts")[i]!);
+  for (const row of document.querySelectorAll(".dots, .counts")) {
     for (const line of byLine([...row.children].filter(shown))) {
       const first = texts(line[0]!)[0];
       if (!first) continue;

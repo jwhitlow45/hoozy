@@ -831,6 +831,25 @@ test("the refresh button shows a turn only on a page that was just refreshed", a
   assert.equal(await turned("/setup", `${ORIGIN}/setup`), false, "a saved form goes back to its page with a message");
 });
 
+test("the list gives each person’s passkeys, authenticator app and apps as numbers, and the rest a line each", async () => {
+  const own = await startApp();
+  try {
+    const page = (await request(own.port, { path: "/", headers: cookieFor(own.signIn()) })).body;
+    const row = page.slice(page.indexOf('href="/people/maximilian')).split("</a>")[0]!;
+    assert.deepEqual([...row.matchAll(/class="count[^"]*" role="img" aria-label="([^"]+)"[^]*?<\/svg>(\d+)</g)].map(([, words, number]) => [words, number]), [
+      ["2 passkeys", "2"],
+      ["Authenticator app", "1"],
+      ["1 app", "1"],
+    ]);
+    const facts = row.split('<span class="meta fact').slice(1).map((fact) => fact.replaceAll(/<[^>]+>|\s+/g, " "));
+    assert.match(facts[0]!, /Signed in /);
+    assert.match(facts[1]!, /3 failed sign/);
+    assert.equal(facts.length, 2);
+  } finally {
+    await own.close();
+  }
+});
+
 test("the people page says when no one-time code is waiting, and nothing of codes where they don't show here", async () => {
   const own = await startApp();
   try {

@@ -110,14 +110,9 @@ export function dots(facts: Part[], className = "meta"): Html {
   return html`<span class="${className} dots">${shown.map((fact) => html`<span>${fact}</span>`)}</span>`;
 }
 
-/** A short fact with an icon to spot it by. A longer one wraps under its own words, not under the icon. */
+/** A short fact on a line of its own, with an icon to spot it by. A longer one wraps under its own words, not under the icon. */
 export function fact(icon: Html, words: Part, className = ""): Html {
-  return html`<span class="fact${className && ` ${className}`}">${icon}<span>${words}</span></span>`;
-}
-
-/** Facts with icons in one row. The icons set them apart, so there are no dots. */
-export function factRow(facts: (Html | false | undefined)[]): Html {
-  return html`<span class="meta fact-row">${facts.filter((one) => one)}</span>`;
+  return html`<span class="meta fact${className && ` ${className}`}">${icon}<span>${words}</span></span>`;
 }
 
 /** What just happened, or what is wrong, in a box above what it is about. */

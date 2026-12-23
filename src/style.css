@@ -631,21 +631,42 @@ summary {
   color: var(--danger);
 }
 
-/* Facts with an icon each. One that starts a new line starts with its icon, on the text line. */
-.fact-row {
+/* An icon and a number each, all as wide, so each is in the same place on every row. */
+.counts {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-3);
+}
+
+/* Nothing is known, so no gap is left for it. */
+.counts:empty {
+  display: none;
+}
+
+.count {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-width: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.count.some {
+  color: var(--text);
+}
+
+.count.warn {
+  color: var(--warn);
+}
+
+.count > .icon {
+  color: var(--muted);
 }
 
 .fact {
-  display: inline-flex;
+  display: flex;
   gap: var(--space-1);
   min-width: 0;
 }
 
-/* A fact takes its baseline from its words, not its icon, to line up with the ones beside it. */
 .fact > span {
   align-self: baseline;
   min-width: 0;
@@ -991,6 +1012,16 @@ summary {
 
 .row-name {
   font-weight: 700;
+}
+
+/* A name has the row's full width, so its badge ends at the right edge. The chevron is centred on what is below. */
+.row:has(> .row-name) {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.row > .row-name {
+  flex: 0 0 100%;
 }
 
 /* A name with one short fact at the far end, beside the chevron. The fact goes below only where both can't fit. */

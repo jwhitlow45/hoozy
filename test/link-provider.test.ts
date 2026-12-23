@@ -63,27 +63,32 @@ test("a sign-in link is made only by POST, shown once, and never logged", async 
   }
 });
 
-test("the list says no second factor only when that is certain", async () => {
+test("the list warns of no second factor only when that is certain, and leaves out what it doesn't know", async () => {
   const provider = new MemoryProvider("alex");
   const own = await startApp({ provider });
   const overview = provider.overview.bind(provider);
   try {
     const session = own.signIn();
-    for (const [passkeys, totp, others, words] of [
-      [0, false, false, "No second factor"],
-      [0, false, undefined, "No passkey or authenticator app"],
-      [0, undefined, undefined, "No passkey"],
-      [0, false, true, "Other second factor"],
-      [1, true, true, "1 passkey"],
+    for (const [passkeys, totp, others, factors, warns, other] of [
+      [0, false, false, ["0 passkeys", "No authenticator app"], true, false],
+      [0, false, undefined, ["0 passkeys", "No authenticator app"], false, false],
+      [0, undefined, undefined, ["0 passkeys"], false, false],
+      [undefined, undefined, undefined, [], false, false],
+      [0, false, true, ["0 passkeys", "No authenticator app"], false, true],
+      [0, true, true, ["0 passkeys", "Authenticator app"], false, false],
+      [1, false, false, ["1 passkey", "No authenticator app"], false, false],
     ] as const) {
       provider.overview = async () => {
         const result = await overview();
         for (const summary of result.summaries.values()) Object.assign(summary, { passkeys, totp, others });
         return result;
       };
-      const page = (await request(own.port, { path: "/", headers: cookieFor(session) })).body.replaceAll(/<[^>]+>|\s+/g, " ").replaceAll("&nbsp;", " ").replaceAll("\u00a0", " ").replaceAll(/ +/g, " ");
-      const said = ["No second factor", "No passkey or authenticator app", "No passkey", "Other second factor", "1 passkey"].find((text) => page.includes(text));
-      assert.equal(said, words);
+      const page = (await request(own.port, { path: "/", headers: cookieFor(session) })).body;
+      const counts = /<span class="meta counts">[^]*?<\/svg>\d+<\/span><\/span>/.exec(page)?.[0] ?? "";
+      const said = [...counts.matchAll(/aria-label="([^"]+)"/g)].map(([, words]) => words).filter((words) => !/^\d+ apps?$/.test(words!));
+      assert.deepEqual(said, factors);
+      assert.equal(counts.includes("count warn"), warns, factors.join());
+      assert.equal(page.includes("Other second factor"), other);
     }
   } finally {
     await own.close();
