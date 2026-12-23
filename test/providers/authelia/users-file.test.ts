@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { makeFixtureDir } from "../../../fixtures/build.ts";
 import { ConflictError, TakenError } from "../../../src/provider.ts";
-import { addPerson, BACKUPS_KEPT, removePerson, setDisabled, setPasswordHash, updateDetails, UsersFile, UsersFileError } from "../../../src/providers/authelia/users-file.ts";
+import { addPerson, BACKUPS_KEPT, setDisabled, setPasswordHash, updateDetails, UsersFile, UsersFileError } from "../../../src/providers/authelia/users-file.ts";
 
 function setup() {
   const fixture = makeFixtureDir();

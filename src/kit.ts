@@ -1,0 +1,140 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Admins } from "./admins.ts";
+import type { AppList } from "./apps.ts";
+import type { AuditLog } from "./audit.ts";
+import { LockoutError, mustKeep } from "./guard.ts";
+import { HttpError, redirect } from "./http.ts";
+import type { Login } from "./oidc.ts";
+import { ConflictError, type Directory, NotFoundError, type Outcome, type Person, type Provider, ProviderError } from "./provider.ts";
+import type { Session, SessionStore } from "./session.ts";
+import type { Site } from "./views/page.ts";
+
+/** What the routes in routes/ share: what a request comes with, and how a change is reported and recorded. */
+
+export interface AppDeps {
+  /** The origin the browser sees, such as https://accounts.example.com. */
+  publicOrigin: string;
+  admins: Admins;
+  provider: Provider;
+  apps: AppList;
+  audit: AuditLog;
+  login: Login;
+  sessions: SessionStore;
+  stylesheet: Buffer;
+  now?: () => Date;
+  log?: (message: string) => void;
+}
+
+export interface Ctx {
+  req: IncomingMessage;
+  res: ServerResponse;
+  session: Session;
+  /** Empty for a GET. */
+  form: URLSearchParams;
+  ip: string;
+  /** Read for this request, after any change before it was done. */
+  directory: Directory;
+  /** The admin whose session it is, as the directory has them. */
+  me: Person;
+}
+
+export type Route = { method: "GET" | "POST"; pattern: RegExp; run: (ctx: Ctx, params: string[]) => Promise<void> };
+
+export const CONFLICT = "This changed while you were here. This is the current version. Try again.";
+
+/** A list of routes, and the two ways to add to it. */
+export function router(): { routes: Route[]; get: (pattern: RegExp, run: Route["run"]) => void; post: (pattern: RegExp, run: Route["run"]) => void } {
+  const routes: Route[] = [];
+  return { routes, get: (pattern, run) => void routes.push({ method: "GET", pattern, run }), post: (pattern, run) => void routes.push({ method: "POST", pattern, run }) };
+}
+
+export type Kit = ReturnType<typeof createKit>;
+
+export function createKit(deps: AppDeps) {
+  const now = deps.now ?? (() => new Date());
+  const log = deps.log ?? ((message: string) => console.error(message));
+  const { provider, apps, audit, admins } = deps;
+  const site: Site = { name: provider.name, features: provider.features, apps, admins };
+
+  function frame(ctx: Ctx, title: string): { title: string; session: Session; flash: Session["flash"] } {
+    const flash = ctx.session.flash;
+    ctx.session.flash = undefined;
+    return { title, session: ctx.session, flash };
+  }
+
+  function done(ctx: Ctx, location: string, text: string): void {
+    ctx.session.flash = { kind: "good", text };
+    redirect(ctx.res, location);
+  }
+
+  function refuse(ctx: Ctx, location: string, text: string): void {
+    ctx.session.flash = { kind: "error", text };
+    redirect(ctx.res, location);
+  }
+
+  /** A change in the audit log. A person is recorded by username and by the name they had at the time. */
+  async function record(ctx: Ctx, action: string, target: string | Pick<Person, "username" | "displayname">, detail?: string): Promise<void> {
+    const who = typeof target === "string" ? { target } : { target: target.username, name: target.displayname };
+    await audit.record({ actor: ctx.session.user.username, action, ...who, ip: ctx.ip, ...(detail === undefined ? {} : { detail }) });
+  }
+
+  function namesOf(directory: Directory): Map<string, string> {
+    return new Map(directory.people.map((person) => [person.username, person.displayname]));
+  }
+
+  /** What happened, and what else did, as one sentence. */
+  function sentence(text: string, outcome: Outcome): string {
+    if (!outcome.note) return `${text}.`;
+    return `${text}, ${outcome.note.startsWith("but ") ? "" : "and "}${outcome.note}.`;
+  }
+
+  /**
+   * A person named in the path, or a 404. Matched exactly, with no check on
+   * the name's shape: a username made in the provider itself can be one this
+   * app would not create, such as Guest.User, and is still theirs.
+   */
+  function personIn(directory: Directory, raw: string): Person {
+    let username: string;
+    try {
+      username = decodeURIComponent(raw);
+    } catch {
+      throw new HttpError(404, "There is no such person.");
+    }
+    const person = directory.people.find((p) => p.username === username);
+    if (!person) throw new HttpError(404, "There is no such person.");
+    return person;
+  }
+
+  function isMe(ctx: Ctx, person: Person): boolean {
+    return person.username === ctx.me.username;
+  }
+
+  /** Whether this person must be left with a second factor. */
+  function keepOne(ctx: Ctx, person: Person): boolean {
+    return mustKeep(person.username, ctx.me.username, admins);
+  }
+
+  /**
+   * Runs a change and turns the errors a person can act on into a message
+   * on the page they go back to. Anything else is a bug and becomes a 500.
+   */
+  async function attempt(ctx: Ctx, backTo: string, work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+    } catch (error) {
+      if (error instanceof ConflictError) return refuse(ctx, backTo, CONFLICT);
+      if (error instanceof LockoutError || error instanceof NotFoundError) return refuse(ctx, backTo, error.message);
+      if (error instanceof ProviderError) {
+        if (error.log) log(error.log);
+        return refuse(ctx, backTo, error.message);
+      }
+      throw error;
+    }
+  }
+
+  function field(ctx: Ctx, name: string): string {
+    return ctx.form.get(name) ?? "";
+  }
+
+  return { provider, apps, audit, admins, site, now, log, frame, done, refuse, record, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+}

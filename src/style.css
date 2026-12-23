@@ -125,7 +125,7 @@ html {
 
 /*
  * Usernames, emails, groups and addresses can be one long word. Each comes
- * with its own break points between its parts (see token in views.ts).
+ * with its own break points between its parts (see token in views/page.ts).
  * Breaking anywhere is the last resort, for a part too long for a whole
  * line, so nothing ever pushes past the screen's edge.
  */
@@ -177,7 +177,7 @@ ul {
  * WebKit's pretty also evens out every line of a paragraph, so each ends
  * well short of the edge and a hyphenated name splits where it would fit.
  * A paragraph fills each line instead, and holds its last two words
- * together so the last line is never one word (see prose in views.ts).
+ * together so the last line is never one word (see prose in views/page.ts).
  */
 h2,
 dd,
@@ -855,7 +855,7 @@ input[type="radio"]:checked {
 
 /*
  * A dropdown for picking several things, with no script (see picker in
- * views.ts). It looks like a field. Closed, it holds the picked options as
+ * views/page.ts). It looks like a field. Closed, it holds the picked options as
  * chips, and its summary lies over all of it, so a tap anywhere opens it.
  * Open, the summary is the top row, and every option is a row to tick.
  */
