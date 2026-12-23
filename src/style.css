@@ -47,7 +47,7 @@
   --h1-leading: 1.25;
   --tap: 2.75rem; /* 44px: the smallest comfortable target for a thumb. */
   --radius: 0.1875rem; /* On everything with an edge, a card and a button alike. */
-  --label-width: 6.5rem; /* The widest label in a details list, "Username", with room to spare. */
+  --label-width: 6.5rem; /* The widest label in a details list, "Last day", with room to spare. */
 
   --text-small: 0.875rem;
   --text-h2: 1.125rem;

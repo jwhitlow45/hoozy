@@ -836,6 +836,9 @@ test("the people page says when no one-time code is waiting, and nothing of code
   try {
     const home = async () => (await request(own.port, { path: "/", headers: cookieFor(own.signIn()) })).body;
     assert.match(await home(), /<p class="code">K7P4QX2M<\/p>/);
+    assert.match(await home(), /Enter this code in/);
+    writeFileSync(own.fixture.notificationFile, readFileSync(own.fixture.notificationFile, "utf8").replaceAll("K7P4QX2M", ""));
+    assert.doesNotMatch(await home(), /Enter this code in/, "a message may hold no code");
     writeFileSync(own.fixture.notificationFile, "");
     assert.match(await home(), /<h2 id="code">[^]*?<p>No code waiting\.<\/p>/);
     rmSync(own.fixture.notificationFile);

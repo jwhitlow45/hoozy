@@ -114,7 +114,7 @@ ${chips("Groups", groupChips(site, person.groups))}
 function codeCard(site: Site, code: Code | null, now: Date): Html {
   return html`<section class="card" aria-labelledby="code">
 <h2 id="code">One\u2011time code</h2>
-<p class="meta">${prose(code === null ? "When someone adds or removes a passkey or authenticator app, their code shows here." : `Enter this code in ${site.name} to add or remove a passkey or authenticator app.`)}</p>
+<p class="meta">${prose(code?.code ? `Enter this code in ${site.name} to add or remove a passkey or authenticator app.` : "When someone adds or removes a passkey or authenticator app, their code shows here.")}</p>
 ${code === null ? html`<p>No code waiting.</p>` : sentCode(code, now)}
 </section>`;
 }
@@ -314,7 +314,7 @@ function appsHelp({ name, apps }: Site): string {
   const later = apps.all.filter((app) => !app.everyRequest).map((app) => app.name);
   if (later.length === 0) return `${open} Removing one takes effect immediately.`;
   if (later.length === apps.all.length) return `${open} Removing one stops new logins. To log them out now, end their session in the app.`;
-  return `${open} Removing one takes effect immediately. For ${listed(later)}, also end their session in the app.`;
+  return `${open} Removing one takes effect immediately, except for ${listed(later)}. For those, also end their session in the app.`;
 }
 
 function accessFields(site: Site, values: AccessFormValues, groupsInUse: string[], errors: FieldErrors): Html {
