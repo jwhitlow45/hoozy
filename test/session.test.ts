@@ -76,3 +76,10 @@ test("secrets compare by value, in constant time", () => {
   assert.equal(sameSecret("abc", "abcd"), false);
   assert.equal(sameSecret("", "abc"), false);
 });
+
+test("a sign-in under way outlasts a thousand others started since", () => {
+  const store = new SessionStore();
+  const { id } = store.startLogin("s", "n", "v");
+  for (let i = 0; i < 1000; i++) store.startLogin("s", "n", "v");
+  assert.equal(store.takeLogin(id)?.state, "s");
+});

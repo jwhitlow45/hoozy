@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * Sessions live only in this process's memory. A restart signs everyone out,
- * which is fine for one admin and means no session ever reaches a disk.
+ * which is fine for a few admins and means no session ever reaches a disk.
  */
 
 export const SESSION_COOKIE = "__Host-accounts";
@@ -20,7 +20,8 @@ export const LOGIN_MS = 10 * 60 * 1000;
 
 /** Caps on how many entries memory holds, so a flood of requests cannot grow it without end. */
 const MAX_SESSIONS = 200;
-const MAX_LOGINS = 50;
+/** Anyone can start a sign-in by opening a page, and the oldest go first, so only a flood should push out one still under way. */
+const MAX_LOGINS = 10_000;
 
 /** Who the provider says signed in. */
 export interface Identity {
