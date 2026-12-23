@@ -34,10 +34,11 @@ export class AppsFileError extends Error {
 }
 
 export class AppList {
+  /** By name, whatever their order in the file. */
   readonly all: readonly App[];
 
   constructor(apps: readonly App[] = []) {
-    this.all = apps;
+    this.all = apps.toSorted((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }));
   }
 
   /** The apps these groups let someone into. */

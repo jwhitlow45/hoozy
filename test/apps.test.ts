@@ -14,7 +14,8 @@ test("an app needs only a name, and gets an ID, a group and an icon from it", ()
 });
 
 test("which groups are apps", () => {
-  const list = parseApps("apps:\n  - name: Sonarr\n  - name: Radarr\n");
+  const list = parseApps("apps:\n  - name: Sonarr\n  - name: Radarr\n  - name: audiobookshelf\n");
+  assert.deepEqual(list.all.map((app) => app.name), ["audiobookshelf", "Radarr", "Sonarr"], "by name, whatever the order in the file");
   assert.deepEqual(list.of(["household", "app-radarr"]).map((app) => app.name), ["Radarr"]);
   assert.deepEqual(list.others(["household", "app-radarr", "app-gone"]), ["household", "app-gone"]);
 });
