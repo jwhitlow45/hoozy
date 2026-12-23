@@ -263,6 +263,32 @@ a {
   color: var(--on-bar);
 }
 
+/*
+ * iOS 26 and later fade out whatever is near the top of the screen, and can
+ * leave the fade there after scrolling back up. They stop once WebKit finds a
+ * solid bar to match: fixed to the top from the first moment, over 10px tall
+ * and at least 90% as wide as the screen. This one ends above the header's
+ * text, so it only shows once the header has scrolled away.
+ */
+.top-edge {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  html {
+    scroll-padding-top: 0.75rem;
+  }
+
+  .top-edge {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9;
+    height: 12px;
+    background: var(--bar);
+  }
+}
+
 /* The header's text sits on the page's text lines, --card-inset inside the column. */
 .bar-row {
   padding-inline: calc(var(--gutter) + var(--card-inset));

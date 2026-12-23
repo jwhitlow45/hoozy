@@ -759,3 +759,15 @@ test("the owl is in the header, and on its tile as the favicon, the README's ico
   const { body: css } = await request(app.port, { path: "/style.css" });
   assert.ok(css.includes(`--bar: ${theme};`) && svg.body.includes(`fill="${theme}"`), "one violet for the header, the tile and the browser's bar");
 });
+
+test("every page with the header has the strip that keeps iOS from fading its top", async () => {
+  const cookie = cookieFor(app.signIn());
+  for (const [path, headers] of [["/", cookie], ["/setup", cookie], ["/nothing-here", cookie], ["/", {}]] as const) {
+    const { body } = await request(app.port, { path, headers });
+    if (body.includes('<header class="bar">')) assert.match(body, /<body>\n<div class="top-edge"><\/div>\n<header class="bar">/, path);
+    else assert.equal(body, "", path);
+  }
+  const { body: css } = await request(app.port, { path: "/style.css" });
+  const [, height] = css.match(/\.top-edge \{[^}]*position: fixed;[^}]*height: (\d+)px;/)!;
+  assert.ok(Number(height) > 10, "WebKit takes no notice of a shorter one");
+});

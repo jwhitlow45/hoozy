@@ -68,6 +68,7 @@ export function layout(frame: Frame, content: Part | { head: Part; body: Part })
 ${commonHead(frame.title)}
 </head>
 <body>
+<div class="top-edge"></div>
 <header class="bar"><div class="column bar-row">
 <a class="brand" href="/">${LOGO}${APP_NAME}</a>
 ${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${label}</a>`)}</nav>`}
