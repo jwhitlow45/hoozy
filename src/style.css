@@ -420,6 +420,36 @@ summary {
   min-width: var(--tap);
 }
 
+/*
+ * The refresh arrow starts to turn when pressed, and the new page finishes the
+ * turn. The arrow's circle sits a little below the icon's middle, and turns
+ * around its own.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .bar-end > a > .icon {
+    transform-origin: 50% calc(50% + 0.04rem);
+    transition: rotate 150ms ease-out;
+  }
+
+  .bar-end > a:active > .icon {
+    rotate: 60deg;
+  }
+
+  .bar-end > .refreshed > .icon {
+    animation: finish-turn 600ms ease-out;
+  }
+}
+
+@keyframes finish-turn {
+  from {
+    rotate: 60deg;
+  }
+
+  to {
+    rotate: 360deg;
+  }
+}
+
 .bar-end .button.quiet {
   white-space: nowrap;
   color: inherit;

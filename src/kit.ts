@@ -78,7 +78,10 @@ export function createKit(deps: AppDeps) {
     const flash = ctx.session.flash;
     ctx.session.flash = undefined;
     const path = ctx.req.url?.split("?")[0] ?? "";
-    return { title, session: ctx.session, flash, canRefresh: ctx.req.method === "GET", nav: pages.map(({ href, label, icon, section }): NavLink => ({ href, label, icon, here: href === path ? "page" : section.test(path) && "section" })) };
+    const canRefresh = ctx.req.method === "GET";
+    // A page that led to itself. A saved form does too, but then there is a message to show.
+    const refreshed = canRefresh && !flash && ctx.req.headers.referer === `${deps.publicOrigin}${ctx.req.url}`;
+    return { title, session: ctx.session, flash, canRefresh, refreshed, nav: pages.map(({ href, label, icon, section }): NavLink => ({ href, label, icon, here: href === path ? "page" : section.test(path) && "section" })) };
   }
 
   function done(ctx: Ctx, location: string, text: string): void {

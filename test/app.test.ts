@@ -817,7 +817,18 @@ test("a page can be refreshed from its header, unless it answers a form", async 
   for (const path of ["/", "/?q=alex", "/people/robin", "/setup"]) assert.match((await request(app.port, { path, headers: cookieFor(session) })).body, button, path);
   const refused = await postForm(app.port, "/add", session, { version: "old" });
   assert.match(refused.body, /<h1>Add person<\/h1>/);
-  assert.doesNotMatch(refused.body, button);
+  assert.doesNotMatch(refused.body, /aria-label="Refresh"/);
+});
+
+test("the refresh button shows a turn only on a page that was just refreshed", async () => {
+  const session = app.signIn();
+  const turned = async (path: string, referer?: string) => /<a class="button quiet refreshed" href="" aria-label="Refresh">/.test((await request(app.port, { path, headers: { ...cookieFor(session), ...(referer && { referer }) } })).body);
+  assert.equal(await turned("/?q=alex", `${ORIGIN}/?q=alex`), true);
+  assert.equal(await turned("/?q=alex", `${ORIGIN}/`), false, "a search is not a refresh");
+  assert.equal(await turned("/setup", `${ORIGIN}/`), false);
+  assert.equal(await turned("/setup"), false);
+  session.flash = { kind: "good", text: "Saved." };
+  assert.equal(await turned("/setup", `${ORIGIN}/setup`), false, "a saved form goes back to its page with a message");
 });
 
 test("the people page says when no one-time code is waiting, and nothing of codes where they don't show here", async () => {
