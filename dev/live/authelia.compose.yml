@@ -1,0 +1,204 @@
+# A throwaway Authelia for `pnpm live authelia`, set up as docs/authelia.md
+# says, behind Caddy, with this app from its own image and an ntfy server for
+# its alerts. Authelia has no API, so unlike the other providers its files
+# have to be shared with the app, and both run here.
+#
+# Every secret is good only for these containers. The names under example.com
+# exist only on this network and in the browser authelia.ts starts.
+services:
+  setup:
+    image: authelia/authelia:4.39.28
+    user: root
+    entrypoint: ['sh', '-euc']
+    command:
+      - |
+        cd /config
+        authelia crypto pair rsa generate --directory /config > /dev/null
+        digest=$$(authelia crypto hash generate argon2 --password 'correct horse battery' | sed 's/^Digest: //')
+        printf 'users:\n  # The one who runs this\n  alex:\n    displayname: Alex\n    password: %s\n    email: alex@example.com\n    groups: []\n' "$$digest" > users.yml
+        # Compose can't put its own configs in the read-only container this app runs in.
+        printf 'only-for-this-throwaway-container' > /shared/client_secret
+        printf 'http://ntfy/accounts' > /shared/alerts_url
+        printf 'apps:\n  - name: Sonarr\n    icon: tv\n    checked: every-request\n' > /shared/apps.yml
+        chown -R 1000:1000 /config /authelia-data /shared /data
+        chmod 600 users.yml private.pem /shared/*
+    volumes:
+      - config:/config
+      - authelia-data:/authelia-data
+      - shared:/shared
+      - data:/data
+
+  caddy:
+    image: caddy:2.11.4-alpine
+    user: '1000:1000'
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    environment:
+      XDG_DATA_HOME: /shared
+      XDG_CONFIG_HOME: /tmp
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - shared:/shared
+    ports:
+      - '127.0.0.1:21441:443'
+    networks:
+      default:
+        aliases: [auth.example.com, accounts.example.com, sonarr.example.com]
+    healthcheck:
+      test: ['CMD', 'test', '-s', '/shared/caddy/pki/authorities/local/root.crt']
+      interval: 1s
+      retries: 60
+
+  authelia:
+    image: authelia/authelia:4.39.28
+    user: '1000:1000'
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      X_AUTHELIA_CONFIG: /etc/authelia.yml
+    configs:
+      - source: authelia
+        target: /etc/authelia.yml
+    volumes:
+      - config:/config
+      - authelia-data:/authelia-data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:9091/api/health']
+      interval: 1s
+      retries: 60
+
+  accounts:
+    build: ../..
+    image: sso-accounts:live
+    user: '1000:1000'
+    depends_on:
+      caddy: { condition: service_healthy }
+      authelia: { condition: service_healthy }
+    environment:
+      PUBLIC_ORIGIN: https://accounts.example.com
+      ADMIN_USER: alex
+      ADMIN_GROUP: admins
+      PROVIDER: authelia
+      OIDC_ISSUER: https://auth.example.com
+      OIDC_CLIENT_ID: accounts
+      OIDC_CLIENT_SECRET_FILE: /shared/client_secret
+      ALERTS_URL_FILE: /shared/alerts_url
+      APPS_FILE: /shared/apps.yml
+      NODE_EXTRA_CA_CERTS: /shared/caddy/pki/authorities/local/root.crt
+    volumes:
+      # The file by itself, as the docs say, so a change that isn't written in place would show here.
+      - type: volume
+        source: config
+        target: /config/users.yml
+        volume: { subpath: users.yml }
+      - authelia-data:/authelia-data
+      - data:/data
+      - shared:/shared:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1s
+      retries: 60
+
+  ntfy:
+    image: binwiederhier/ntfy:v2.39.0
+    command: serve
+    ports:
+      - '127.0.0.1:21442:80'
+
+volumes:
+  config:
+  authelia-data:
+  shared:
+  data:
+
+configs:
+  caddyfile:
+    content: |
+      {
+        local_certs
+        skip_install_trust
+        admin off
+      }
+      (sso) {
+        forward_auth authelia:9091 {
+          uri /api/authz/forward-auth
+        }
+      }
+      auth.example.com {
+        reverse_proxy authelia:9091
+      }
+      accounts.example.com {
+        import sso
+        reverse_proxy accounts:3000
+      }
+      sonarr.example.com {
+        import sso
+        respond "This is Sonarr"
+      }
+  authelia:
+    content: |
+      server:
+        address: 'tcp://0.0.0.0:9091'
+      identity_validation:
+        reset_password:
+          jwt_secret: 'only-for-this-throwaway-container'
+      authentication_backend:
+        file:
+          path: '/config/users.yml'
+          watch: true
+      session:
+        secret: 'only-for-this-throwaway-container'
+        cookies:
+          - domain: 'example.com'
+            authelia_url: 'https://auth.example.com'
+      storage:
+        encryption_key: 'only-for-this-throwaway-container'
+        local:
+          path: '/authelia-data/db.sqlite3'
+      notifier:
+        filesystem:
+          filename: '/authelia-data/notification.txt'
+      regulation:
+        max_retries: 3
+        find_time: '2m'
+        ban_time: '10m'
+      access_control:
+        default_policy: 'deny'
+        rules:
+          - domain: 'accounts.example.com'
+            subject: [['user:alex'], ['group:admins']]
+            policy: 'two_factor'
+          - domain: 'sonarr.example.com'
+            subject: 'group:app-sonarr'
+            policy: 'one_factor'
+      identity_providers:
+        oidc:
+          hmac_secret: 'only-for-this-throwaway-container'
+          jwks:
+            - key: {{ secret "/config/private.pem" | mindent 10 "|" | msquote }}
+          authorization_policies:
+            admin_only:
+              default_policy: 'deny'
+              rules:
+                - policy: 'two_factor'
+                  subject: [['user:alex'], ['group:admins']]
+          clients:
+            - client_id: 'accounts'
+              client_name: 'Accounts'
+              client_secret: '$$plaintext$$only-for-this-throwaway-container'
+              authorization_policy: 'admin_only'
+              redirect_uris:
+                - 'https://accounts.example.com/auth/callback'
+              scopes: ['openid', 'profile']
+              require_pkce: true
+              pkce_challenge_method: 'S256'
+              token_endpoint_auth_method: 'client_secret_basic'
+              consent_mode: 'implicit'

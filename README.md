@@ -163,7 +163,7 @@ pnpm dev
 
 `pnpm dev` serves the app at https://localhost:8443 on sample data, with Authelia's files behind it and a sign-in shortcut that never ships. `DEV_PROVIDER=memory pnpm dev` shows it with a provider that has no passwords.
 
-`pnpm live keycloak` (or `authentik`, or `pocket-id`) starts the real provider in Docker, sets it up, checks that the adapter does everything `test/provider-contract.ts` asks, signs in through it with a browser, and throws it away.
+`pnpm live keycloak` (or `authentik`, `pocket-id` or `authelia`) starts the real provider in Docker, sets it up, checks that the adapter does everything `test/provider-contract.ts` asks, signs in through it with a browser, and throws it away.
 
 `pnpm screenshots` renders every page in Chromium and WebKit, light and dark, at four widths and at 200% text, and checks spacing, alignment and tap sizes. It and `pnpm live` use browsers of their own. Install them once:
 
