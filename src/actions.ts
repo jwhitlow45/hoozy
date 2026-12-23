@@ -7,6 +7,8 @@ const ACTIONS: Record<string, string> = {
   "sign-out": "Signed out",
   add: "Added {who}",
   edit: "Changed details for {who}",
+  admin: "Made {who} an admin",
+  "not-admin": "Took {who} out of the admins",
   apps: "Changed apps for {who}: {detail}",
   "last-day": "Set the last day for {who} to {detail}",
   "no-last-day": "Removed the last day for {who}",

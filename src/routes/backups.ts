@@ -13,7 +13,7 @@ const RECORDED_WITHIN_MS = 5_000;
 
 /** Going back to the accounts as they were, for a provider that keeps copies of them here. */
 export function backupRoutes(kit: Kit): Route[] {
-  const { provider, apps, admins, audit, endDates, sessions, log, now, frame, done, field, attempt, namesOf } = kit;
+  const { provider, apps, admins, audit, endDates, sessions, log, now, frame, done, field, attempt, namesOf, recordAdmin } = kit;
   const { routes, get, post } = router();
   const { backups } = provider;
   if (!backups) return routes;
@@ -48,6 +48,7 @@ export function backupRoutes(kit: Kit): Route[] {
       sessions.destroyOthers(ctx.session);
       const from = stamp(backup.time);
       await audit.record({ actor: ctx.me.username, action: "restore", target: backup.id, detail: from, ip: ctx.ip });
+      for (const person of contents.people) await recordAdmin(ctx, person, ctx.directory.people.find(({ username }) => username === person.username)?.groups ?? [], person.groups);
       await forgetLastDays(ctx, contents);
       done(ctx, "/backups", `Restored the accounts from ${from}.`);
     });

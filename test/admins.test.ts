@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
+import { describe } from "../src/actions.ts";
 import { Admins } from "../src/admins.ts";
 import type { Person } from "../src/provider.ts";
 import { SESSION_COOKIE } from "../src/session.ts";
@@ -252,6 +253,25 @@ test("the admins' group can be picked before anyone is in it", async () => {
   try {
     const session = app.signIn();
     for (const path of ["/add", "/people/robin/edit"]) assert.match((await request(app.port, { path, headers: cookieFor(session) })).body, /<input type="checkbox" name="group" value="keyholders">/, path);
+  } finally {
+    await app.close();
+  }
+});
+
+test("becoming an admin and stopping to be one are logged in words of their own", async () => {
+  const app = await startApp({ admins: both });
+  try {
+    const session = app.signIn("alex");
+    const version = async () => (await app.users.read()).version;
+    const password = "correct horse battery";
+    const edit = async (group: string[]) => postForm(app.port, "/people/robin/edit", session, { version: await version(), displayname: "Robin", email: "", group });
+    await edit(["household", "admins"]);
+    await edit(["household"]);
+    await postForm(app.port, "/add", session, { version: await version(), username: "kim", displayname: "Kim", email: "", group: "admins", mode: "typed", password, password2: password });
+    const [newest] = (await request(app.port, { path: "/backups", headers: cookieFor(session) })).body.match(/\/backups\/users-[^"]+/g)!.slice(1);
+    await postForm(app.port, newest!, session, { version: await version() });
+    const logged = (await app.audit.recent(20)).reverse().map((entry) => describe(entry, entry.name ?? entry.target).join(""));
+    assert.deepEqual(logged.filter((line) => /admin|Restored/.test(line)).map((line) => line.replace(/ from .*/, "")), ["Made Robin an admin", "Took Robin out of the admins", "Made Kim an admin", "Restored the accounts", "Made Robin an admin"]);
   } finally {
     await app.close();
   }

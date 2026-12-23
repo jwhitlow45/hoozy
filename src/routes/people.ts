@@ -15,7 +15,7 @@ function sameList(a: string[], b: string[]): boolean {
 
 /** The people list, one person's page, and every change to one. */
 export function peopleRoutes(kit: Kit): Route[] {
-  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, endSessions, field } = kit;
+  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, sentence, personIn, isMe, keepOne, attempt, endSessions, field } = kit;
   const { routes, get, post } = router();
 
   function accessFrom(ctx: Ctx): views.AccessFormValues {
@@ -120,6 +120,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       throw error;
     }
     await record(ctx, "add", person, outcome.detail);
+    await recordAdmin(ctx, person, [], person.groups);
     await recordApps(ctx, person, [], person.groups);
     // Their ID is the provider's to give. Without a last day this still clears one kept from someone before with the same ID.
     const added = (await provider.directory()).people.find((p) => p.username === person.username);
@@ -203,6 +204,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       }
       const target = { id: person.id, username: person.username, displayname: displayname.value };
       if (edited) await record(ctx, "edit", target);
+      await recordAdmin(ctx, target, person.groups, after);
       await recordApps(ctx, target, person.groups, after);
       const unsaved = await saveLastDay(ctx, target, until.value);
       if (unsaved) return refuse(ctx, personPath(person.username), sentence("Saved the rest", { note: unsaved }));

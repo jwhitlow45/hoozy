@@ -168,9 +168,15 @@ export function createKit(deps: AppDeps) {
     sessions.destroyOthers(ctx.session, person.id);
   }
 
+  /** Whether someone has become an admin or stopped being one, in words of its own, as no other change opens up as much. */
+  async function recordAdmin(ctx: Ctx, target: Pick<Person, "username" | "displayname">, before: string[], after: string[]): Promise<void> {
+    const [was, is] = [before, after].map((groups) => admins.includes({ username: target.username, groups }));
+    if (was !== is) await record(ctx, is ? "admin" : "not-admin", target);
+  }
+
   function field(ctx: Ctx, name: string): string {
     return ctx.form.get(name) ?? "";
   }
 
-  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, sessions, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, endSessions, field };
+  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, sessions, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, endSessions, field };
 }
