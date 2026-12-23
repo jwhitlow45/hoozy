@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { alertFor } from "./alerts.ts";
 import { ITSELF } from "./audit.ts";
 import { dayOf } from "./format.ts";
 import { appendCookie, clearCookie, cookie, HttpError, parseCookies, readForm, redirect, sendHtml, sendText, setSecurityHeaders } from "./http.ts";
@@ -25,7 +26,7 @@ export function createApp(deps: AppDeps): App {
   const host = new URL(deps.publicOrigin).host;
   const { sessions } = deps;
   const kit = createKit(deps);
-  const { provider, admins, audit, endDates, now, log } = kit;
+  const { provider, admins, audit, endDates, alerts, now, log } = kit;
   const routes = [...peopleRoutes(kit), ...appRoutes(kit), ...changeRoutes(kit)];
 
   /**
@@ -61,11 +62,40 @@ export function createApp(deps: AppDeps): App {
     });
   }
 
+  if (alerts) {
+    audit.listen((entry) => {
+      const text = alertFor(entry);
+      if (text) alerts.send(text);
+    });
+  }
+
+  /** What was already there at the last look. Undefined before the first, which only takes stock, so a restart repeats nothing. */
+  let known: Set<string> | undefined;
+
+  /** Sends an alert for each new ban, and for a code someone is waiting for. */
+  async function watch(): Promise<void> {
+    if (!alerts || !provider.news) return;
+    const { bans, code } = await provider.news();
+    const news = new Map(bans.map((ban) => [`${ban.kind} ${ban.id}`, `${provider.name} banned ${ban.kind === "ip" ? "the address " : ""}${ban.target}: ${ban.reason}`]));
+    // Without the code itself: it lets someone change a second factor, and alerts can be read by others.
+    if (code) news.set(`code ${code.recipient} ${code.dateText}`, `${provider.name} has ${code.code ? "a one\u2011time code" : "a message"} for ${code.recipient || "someone"}. It’s on the Accounts page.`);
+    for (const [key, text] of news) if (known && !known.has(key)) alerts.send(text);
+    known = new Set(news.keys());
+  }
+
+  /** The last failure of each job, so one that goes on isn't logged every minute. */
+  const failing = new Map<string, string>();
+
   async function tick(): Promise<void> {
-    try {
-      await endAccounts();
-    } catch (error) {
-      log(`last days: ${(error instanceof ProviderError && error.log) || (error as Error).message}`);
+    for (const [job, work] of Object.entries({ "last days": endAccounts, alerts: watch })) {
+      try {
+        await work();
+        failing.delete(job);
+      } catch (error) {
+        const why = (error instanceof ProviderError && error.log) || (error as Error).message;
+        if (failing.get(job) !== why) log(`${job}: ${why}`);
+        failing.set(job, why);
+      }
     }
   }
 

@@ -60,7 +60,7 @@ export class Authelia implements Provider {
     const { problem, writable } = this.#database();
     const factors = this.#tryRead(() => this.#db.factors(), new Map());
     const activity = this.#tryRead(() => this.#db.activity(), undefined);
-    const bans = this.#tryRead(() => this.#db.bans(), []);
+    const bans = this.#tryRead(() => this.#bans(), []);
     const summaries = new Map<string, Summary>();
     for (const { username } of directory.people) {
       const factor = factors.get(username);
@@ -72,9 +72,16 @@ export class Authelia implements Provider {
       writable,
       summaries,
       knowsSignIns: activity !== undefined,
-      bans: bans.map(({ id, kind, target, time, expires, reason }): Ban => ({ id: String(id), kind, target, time, expires, reason: BAN_REASONS[reason] ?? reason })),
-      code: await this.#code(),
+      bans,
+      code: await this.#code().catch((error: Error) => {
+        this.#log(`notification file: ${error.message}`);
+        return undefined;
+      }),
     };
+  }
+
+  async news(): Promise<Pick<Overview, "bans" | "code">> {
+    return { bans: this.#bans(), code: await this.#code() };
   }
 
   async details({ username }: Person): Promise<PersonDetails> {
@@ -190,14 +197,13 @@ export class Authelia implements Provider {
     return factors;
   }
 
+  #bans(): Ban[] {
+    return this.#db.bans().map(({ id, kind, target, time, expires, reason }) => ({ id: String(id), kind, target, time, expires, reason: BAN_REASONS[reason] ?? reason }));
+  }
+
   async #code(): Promise<Code | undefined> {
-    try {
-      const found = await readNotification(this.#notificationFile);
-      return found && { code: found.code, subject: found.subject, recipient: found.recipientName || found.recipientAddress, date: found.date, dateText: found.dateText, ip: found.sourceIp };
-    } catch (error) {
-      this.#log(`notification file: ${(error as Error).message}`);
-      return undefined;
-    }
+    const found = await readNotification(this.#notificationFile);
+    return found && { code: found.code, subject: found.subject, recipient: found.recipientName || found.recipientAddress, date: found.date, dateText: found.dateText, ip: found.sourceIp };
   }
 
   /** Why the database parts of a page are missing or read-only, if they are. */

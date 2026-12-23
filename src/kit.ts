@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Admins } from "./admins.ts";
+import type { Alerts } from "./alerts.ts";
 import type { AppList } from "./apps.ts";
 import type { AuditLog } from "./audit.ts";
 import type { EndDates } from "./end-dates.ts";
@@ -20,6 +21,7 @@ export interface AppDeps {
   apps: AppList;
   audit: AuditLog;
   endDates: EndDates;
+  alerts?: Alerts | undefined;
   login: Login;
   sessions: SessionStore;
   stylesheet: Buffer;
@@ -56,7 +58,7 @@ export type Kit = ReturnType<typeof createKit>;
 export function createKit(deps: AppDeps) {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((message: string) => console.error(message));
-  const { provider, apps, audit, admins, endDates } = deps;
+  const { provider, apps, audit, admins, endDates, alerts } = deps;
   const site: Site = { name: provider.name, features: provider.features, apps, admins };
 
   const pages = [{ href: "/", label: "People" }, ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps" }] : []), { href: "/log", label: "Changes" }];
@@ -151,5 +153,5 @@ export function createKit(deps: AppDeps) {
     return ctx.form.get(name) ?? "";
   }
 
-  return { provider, apps, audit, admins, endDates, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+  return { provider, apps, audit, admins, endDates, alerts, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
 }

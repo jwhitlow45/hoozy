@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { Admins } from "./admins.ts";
+import { Alerts } from "./alerts.ts";
 import { createApp } from "./app.ts";
 import { AppsFileError, loadApps } from "./apps.ts";
 import { AuditLog } from "./audit.ts";
@@ -47,14 +48,16 @@ if (config.secondFactorAmr === undefined) {
   console.warn("SECOND_FACTOR_AMR is unchecked: this app can't tell whether the admin used a second factor, so the provider must require one.");
 }
 
+const log = (message: string) => console.error(message);
 const sessions = new SessionStore();
 const app = createApp({
   publicOrigin: config.publicOrigin,
   admins: new Admins({ user: config.adminUser, sub: config.adminSub, group: config.adminGroup }),
-  provider: createProvider(config, (message) => console.error(message)),
+  provider: createProvider(config, log),
   apps,
   audit: new AuditLog(config.dataDir),
   endDates,
+  alerts: config.alerts && new Alerts(config.alerts, { publicOrigin: config.publicOrigin, log }),
   login: new OidcLogin({
     issuer: config.oidcIssuer,
     clientId: config.oidcClientId,

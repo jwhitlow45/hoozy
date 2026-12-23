@@ -27,16 +27,24 @@ const TAIL_BYTES = 256 * 1024;
 export class AuditLog {
   readonly path: string;
   readonly #now: () => Date;
+  #listener: ((entry: AuditEntry) => void) | undefined;
 
   constructor(dataDir: string, now: () => Date = () => new Date()) {
     this.path = join(dataDir, "audit.jsonl");
     this.#now = now;
   }
 
+  /** Calls this with every entry from now on. */
+  listen(listener: (entry: AuditEntry) => void): void {
+    this.#listener = listener;
+  }
+
   async record(entry: Omit<AuditEntry, "time">): Promise<void> {
+    const whole = { time: this.#now().toISOString(), ...entry };
+    // First, so a full disk doesn't also keep a change that was already made quiet.
+    this.#listener?.(whole);
     await mkdir(join(this.path, ".."), { recursive: true, mode: 0o700 });
-    const line = JSON.stringify({ time: this.#now().toISOString(), ...entry });
-    await appendFile(this.path, `${line}\n`, { mode: 0o600 });
+    await appendFile(this.path, `${JSON.stringify(whole)}\n`, { mode: 0o600 });
   }
 
   /** The newest entries first. A line that does not parse is skipped rather than hiding the rest. */

@@ -110,6 +110,20 @@ test("a secret with a line break or odd characters in it is refused without repe
   }
 });
 
+test("alerts need an address in a file, sent over https or to a container", () => {
+  assert.equal(loadConfig(env({})).alerts, undefined);
+  const slack = "https://hooks.slack.com/services/T0/B0/x";
+  assert.deepEqual(loadConfig(env({ ALERTS_URL_FILE: secretFile(`${slack}\n`) })).alerts, { url: slack, format: "slack", token: undefined });
+  assert.deepEqual(loadConfig(env({ ALERTS_URL_FILE: secretFile("http://ntfy/home"), ALERTS_TOKEN_FILE: secretFile("tk_1") })).alerts, { url: "http://ntfy/home", format: "ntfy", token: "tk_1" });
+  assert.equal(loadConfig(env({ ALERTS_URL_FILE: secretFile("https://chat.example.com/hooks/x"), ALERTS_FORMAT: "slack" })).alerts?.format, "slack");
+  refused({ ALERTS_URL_FILE: secretFile("https://ntfy.sh/x"), ALERTS_FORMAT: "teams" }, /ALERTS_FORMAT must be slack or ntfy/);
+  refused({ ALERTS_URL_FILE: secretFile(slack), ALERTS_TOKEN_FILE: secretFile("t") }, /ALERTS_TOKEN_FILE is only for ntfy/);
+  refused({ ALERTS_FORMAT: "ntfy" }, /ALERTS_FORMAT needs ALERTS_URL_FILE/);
+  for (const url of ["http://ntfy.example.com/secret-topic", "secret-topic"]) {
+    assert.throws(() => loadConfig(env({ ALERTS_URL_FILE: secretFile(url) })), (error: unknown) => error instanceof ConfigError && /ALERTS_URL_FILE/.test(error.message) && !error.message.includes("secret-topic"));
+  }
+});
+
 test("ID tokens must be signed with a key pair, and the second-factor check goes off only by name", () => {
   for (const algorithm of ["none", "HS256", "rs256"]) refused({ OIDC_ID_TOKEN_ALG: algorithm }, /OIDC_ID_TOKEN_ALG must be one of/);
   assert.equal(loadConfig(env({ OIDC_ID_TOKEN_ALG: "ES256" })).oidcAlgorithm, "ES256");

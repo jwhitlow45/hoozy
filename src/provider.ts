@@ -163,6 +163,12 @@ export interface Provider {
   readonly features: Features;
   directory(): Promise<Directory>;
   overview(directory: Directory): Promise<Overview>;
+  /**
+   * Bans, and any code waiting to be passed on, for alerts. Asked for every
+   * minute, so it is left out where it takes more than a glance. Throws when
+   * they can't be read, so nothing old passes for new afterwards.
+   */
+  news?(): Promise<Pick<Overview, "bans" | "code">>;
   details(person: Person): Promise<PersonDetails>;
   /** One page of someone's sign-ins, newest first, counted from 1. Undefined where the provider keeps no history this app can read. */
   signIns(person: Person, page: number): Promise<SignInPage | undefined>;

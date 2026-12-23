@@ -7,6 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { APPS, makeFixtureDir, type FixtureDir } from "../fixtures/build.ts";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
 import { Admins } from "../src/admins.ts";
+import type { Alerts } from "../src/alerts.ts";
 import { type App, createApp } from "../src/app.ts";
 import type { AppList } from "../src/apps.ts";
 import { AuditLog } from "../src/audit.ts";
@@ -98,7 +99,7 @@ export interface TestApp {
 }
 
 /** The real app on a local port, against fresh fixtures, with a stub in place of Authelia. */
-export async function startApp(options: { login?: Login; now?: () => number; provider?: Provider; apps?: AppList; admins?: Admins } = {}): Promise<TestApp> {
+export async function startApp(options: { login?: Login; now?: () => number; provider?: Provider; apps?: AppList; admins?: Admins; alerts?: Alerts } = {}): Promise<TestApp> {
   const fixture = makeFixtureDir({ samples: true });
   const sessions = new SessionStore(options.now);
   // No wait between edits: the tests make them faster than Authelia could reload, and nothing here reloads.
@@ -122,6 +123,7 @@ export async function startApp(options: { login?: Login; now?: () => number; pro
     apps: options.apps ?? APPS,
     audit,
     endDates,
+    alerts: options.alerts,
     login,
     ...(options.now && { now: () => new Date(options.now!()) }),
     sessions,

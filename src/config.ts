@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { AlertSettings } from "./alerts.ts";
 
 export const PROVIDERS = ["authelia", "authentik", "keycloak", "pocket-id"] as const;
 export type ProviderKind = (typeof PROVIDERS)[number];
@@ -25,6 +26,8 @@ export interface Config {
    */
   secondFactorAmr: string[] | undefined;
   provider: ProviderSettings;
+  /** Undefined when nothing is to be sent. */
+  alerts: AlertSettings | undefined;
   appsFile: string;
   dataDir: string;
 }
@@ -132,6 +135,21 @@ function provider(env: Env, kind: ProviderKind, oidcIssuer: string, oidcClientId
   return { kind, url: base, token: secret(env, "PROVIDER_TOKEN_FILE") };
 }
 
+/** The address is in a file, like the other secrets, as it is all someone needs to send messages, or to read them on ntfy. */
+function alerts(env: Env): AlertSettings | undefined {
+  const others = ["ALERTS_FORMAT", "ALERTS_TOKEN_FILE"].find((name) => optional(env, name));
+  if (!optional(env, "ALERTS_URL_FILE")) {
+    if (others) throw new ConfigError(`${others} needs ALERTS_URL_FILE`);
+    return undefined;
+  }
+  const url = apiUrl("the address in ALERTS_URL_FILE", secret(env, "ALERTS_URL_FILE"));
+  const format = optional(env, "ALERTS_FORMAT") ?? (new URL(url).hostname === "hooks.slack.com" ? "slack" : "ntfy");
+  if (format !== "slack" && format !== "ntfy") throw new ConfigError("ALERTS_FORMAT must be slack or ntfy");
+  const token = optional(env, "ALERTS_TOKEN_FILE") ? secret(env, "ALERTS_TOKEN_FILE") : undefined;
+  if (token && format === "slack") throw new ConfigError("ALERTS_TOKEN_FILE is only for ntfy");
+  return { url, format, token };
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const kind = required(env, "PROVIDER");
   if (!(PROVIDERS as readonly string[]).includes(kind)) throw new ConfigError(`PROVIDER must be one of ${PROVIDERS.join(", ")}`);
@@ -166,6 +184,7 @@ export function loadConfig(env: Env = process.env): Config {
     oidcAlgorithm,
     secondFactorAmr: amr?.length === 1 && amr[0] === "unchecked" ? undefined : (amr ?? SECOND_FACTOR[kind as ProviderKind]),
     provider: provider(env, kind as ProviderKind, oidcIssuer, oidcClientId, oidcClientSecret),
+    alerts: alerts(env),
     appsFile: optional(env, "APPS_FILE") ?? "/config/apps.yml",
     dataDir: optional(env, "DATA_DIR") ?? "/data",
   };
