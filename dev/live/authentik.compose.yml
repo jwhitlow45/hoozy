@@ -1,0 +1,41 @@
+# A throwaway authentik for `pnpm live authentik`. Nothing here is a secret worth keeping.
+# It needs only Postgres: this version has no use for Redis.
+services:
+  postgresql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: throwaway
+    # Losing the data is the point, so it can skip waiting for the disk.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "authentik"]
+      interval: 1s
+      retries: 60
+  authentik:
+    image: ghcr.io/goauthentik/server:2026.11.1
+    # The server and the worker in one container.
+    command: allinone
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    environment:
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__PASSWORD: throwaway
+      # Where the script puts https in front of it. It won't start without this.
+      AUTHENTIK_WEB__BASE_URL: https://localhost:19311
+      AUTHENTIK_SECRET_KEY: throwaway-throwaway-throwaway-throwaway-throwaway
+      AUTHENTIK_BOOTSTRAP_EMAIL: akadmin@example.com
+      AUTHENTIK_BOOTSTRAP_PASSWORD: throwaway bootstrap password
+      AUTHENTIK_BOOTSTRAP_TOKEN: throwaway-bootstrap-token
+      AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+    ports:
+      - 127.0.0.1:19310:9000
+    healthcheck:
+      test: ["CMD", "ak", "healthcheck"]
+      interval: 2s
+      timeout: 10s
+      retries: 90

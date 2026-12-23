@@ -1,0 +1,20 @@
+# A throwaway Keycloak for `pnpm live keycloak`, with its built-in database.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: setup
+      KC_BOOTSTRAP_ADMIN_PASSWORD: only-for-this-throwaway-container
+      # Browsers reach it over https, which keycloak.ts puts in front of it. This app's API requests use the plain port, as they would on a Docker network.
+      KC_HOSTNAME: https://localhost:21422
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:21421:8080'
+    healthcheck:
+      # The image has bash but no curl.
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3 && [[ $$(cat <&3) == *UP* ]]']
+      interval: 1s
+      timeout: 5s
+      retries: 120
