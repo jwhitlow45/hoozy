@@ -16,8 +16,8 @@ export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 128;
 const GROUPS_MAX = 50;
 
-/** Control characters, including line breaks, have no place in a one-line field. */
-const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+/** Control characters, including line breaks, have no place in a one-line field. Nor do the two that YAML can't hold. */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufffe\uffff]/;
 
 /** The one rule a name breaks, so the message says what to change. */
 function nameProblem(value: string): string | undefined {

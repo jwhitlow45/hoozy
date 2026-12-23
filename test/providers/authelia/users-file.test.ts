@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { type FileHandle, open } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { makeFixtureDir } from "../../../fixtures/build.ts";
-import { ConflictError, TakenError } from "../../../src/provider.ts";
+import { ConflictError, ProviderError, TakenError } from "../../../src/provider.ts";
 import { addPerson, BACKUPS_KEPT, setDisabled, setPasswordHash, updateDetails, UsersFile, UsersFileError } from "../../../src/providers/authelia/users-file.ts";
 
 function setup() {
@@ -368,4 +368,34 @@ test("duplicate keys make the file unreadable rather than silently picking one",
   const { fixture, file } = setup();
   writeFileSync(fixture.usersFile, "users:\n  alex:\n    displayname: 'Alex'\n    password: 'x'\n  alex:\n    displayname: 'K'\n    password: 'y'\n");
   await assert.rejects(file.read(), UsersFileError);
+});
+
+test("an email that is someone else's, or their username, is refused, and one that is there already may stay", async () => {
+  const { fixture, file } = setup();
+  const text = readFileSync(fixture.usersFile, "utf8").replace("  guest:\n", "  kim@example.com:\n    displayname: 'Kim'\n    password: 'x'\n    email: 'Alex@example.com'\n  guest:\n");
+  writeFileSync(fixture.usersFile, text);
+  const { version } = await file.read();
+  const details = { displayname: "Someone", groups: [] };
+  for (const email of ["ALEX@example.com", "kim@Example.com"]) {
+    await assert.rejects(file.change(version, addPerson({ ...details, username: "new", email, passwordHash: HASH })), ProviderError, email);
+    await assert.rejects(file.change(version, updateDetails("robin", { ...details, email })), ProviderError, email);
+  }
+  assert.equal(readFileSync(fixture.usersFile, "utf8"), text);
+  const { people } = await file.change(version, updateDetails("alex", { ...details, email: "alex@example.com" }));
+  assert.equal(people[0]?.displayname, "Someone");
+});
+
+test("a character Authelia's YAML reader refuses never gets into the file, not even from a backup", async () => {
+  const { fixture, file } = setup();
+  const text = readFileSync(fixture.usersFile, "utf8");
+  const { version } = await file.read();
+  const named = (displayname: string) => updateDetails("robin", { displayname, email: undefined, groups: [] });
+  for (const bad of ["\ufffe", "\uffff"]) await assert.rejects(file.change(version, named(`Ro${bad}bin`)), UsersFileError);
+  const id = "users-2026-12-01T10-00-00-000Z.yml";
+  mkdirSync(file.backupDir, { recursive: true });
+  writeFileSync(join(file.backupDir, id), text.replace("Robin", "Ro\uffffbin"));
+  await assert.rejects(file.restore(version, id), UsersFileError);
+  assert.equal(readFileSync(fixture.usersFile, "utf8"), text);
+  const { people } = await file.change(version, named("Zoë \u{1f600} \ufffd \u{1ffff}"));
+  assert.equal(people[1]?.displayname, "Zoë \u{1f600} \ufffd \u{1ffff}");
 });

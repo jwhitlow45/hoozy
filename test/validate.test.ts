@@ -38,6 +38,7 @@ test("display names: required, one line, 64 characters at most", () => {
   assert.equal(check.displayName("a".repeat(64)).ok, true);
   assert.equal(check.displayName("a".repeat(65)).ok, false);
   assert.equal(check.displayName("a\u0000b").ok, false);
+  for (const bad of ["\ufffe", "\uffff"]) assert.equal(check.displayName(`a${bad}`).ok || check.email(`a${bad}@example.com`).ok, false);
   assert.deepEqual(check.displayName("a\u2028b"), { ok: true, value: "a b" }, "a line separator becomes a space");
   assert.equal(check.displayName("😀".repeat(64)).ok, true, "counted in code points");
 });

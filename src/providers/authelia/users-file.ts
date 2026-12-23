@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { type FileHandle, mkdir, open, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, YAMLMap, YAMLSeq, type Document } from "yaml";
-import { ConflictError, type Details, NotFoundError, TakenError } from "../../provider.ts";
+import { ConflictError, type Details, NotFoundError, ProviderError, TakenError } from "../../provider.ts";
 
 /**
  * Authelia's file user backend: one YAML file with a top-level `users` map.
@@ -35,6 +35,9 @@ export class UsersFileError extends Error {
     this.name = "UsersFileError";
   }
 }
+
+/** What Authelia's YAML reader refuses the whole file for, and this app's would let through. */
+const UNREADABLE = /[^\t\n\r\u0020-\u007e\u0085\u00a0-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u;
 
 export const BACKUPS_KEPT = 20;
 /** Twice Authelia's 500 ms reload cooldown. */
@@ -197,6 +200,7 @@ export class UsersFile {
       if (version !== expectedVersion) throw new ConflictError();
 
       const next = await make(text);
+      if (UNREADABLE.test(next)) throw new UsersFileError("it would hold a character YAML doesn't allow");
       // Parsed again from text, so what is checked is exactly what Authelia will read.
       const people = peopleOf(parseUsers(next));
 
@@ -454,9 +458,23 @@ export interface NewFilePerson {
   passwordHash: string;
 }
 
+/**
+ * Authelia doesn't start on a file where an email is also someone else's, or
+ * their username, once it is set to search by email. This app can't see that
+ * setting, so it never writes one. What is in the file already may stay.
+ */
+function refuseSharedEmail(people: ReadonlyMap<string, FilePerson>, username: string, email: string | undefined): void {
+  const wanted = email?.toLowerCase();
+  if (wanted === undefined || people.get(username)?.email?.toLowerCase() === wanted) return;
+  for (const other of people.values()) {
+    if (other.username !== username && [other.email, other.username].some((name) => name?.toLowerCase() === wanted)) throw new ProviderError("Someone else has that email.");
+  }
+}
+
 export function addPerson(person: NewFilePerson): Edit {
   return (doc, people) => {
     if (people.has(person.username)) throw new TakenError();
+    refuseSharedEmail(people, person.username, person.email);
     const entry = new YAMLMap<string, unknown>();
     entry.set("displayname", quoted(person.displayname));
     entry.set("password", quoted(person.passwordHash));
@@ -467,8 +485,9 @@ export function addPerson(person: NewFilePerson): Edit {
 }
 
 export function updateDetails(username: string, details: Details): Edit {
-  return (doc) => {
+  return (doc, people) => {
     const entry = entryOf(doc, username);
+    refuseSharedEmail(people, username, details.email);
     setText(entry, "displayname", details.displayname);
     if (details.email) setText(entry, "email", details.email);
     else entry.delete("email");

@@ -6,7 +6,7 @@ LDAP, MySQL and PostgreSQL are not supported.
 
 ## Authelia's configuration
 
-Authelia must watch its users file, or changes wait for a restart:
+Authelia must watch its users file. Without `watch`, changes made here wait for a restart, and Authelia writes its older copy over them when someone changes their password in its portal:
 
 ```yaml
 authentication_backend:
@@ -108,6 +108,7 @@ Put people in their groups before you change the rules, or they are locked out i
   cp data/backups/users-<time>.yml /path/to/authelia/config/users.yml
   ```
 
+- **Emails.** Two people can't have the same one. Authelia wouldn't start with such a file if it is set to search by email.
 - **Updates.** The database parts (second factors, bans, adding and deleting people) work with schema version 29, as of Authelia 4.39.28. When an update moves it on, they turn themselves off and the page says so, until this app knows the new version. Reading people, editing them and setting passwords go on working.
 - **Deleting someone** also removes what Authelia keeps about them: second factors, consents, tokens, and the ID that apps know them by. Someone added later under that username is a new person to every app. Their sign-in history and bans stay.
 - **One-time codes.** With the filesystem notifier, the page shows the newest code, for you to pass on to whoever asked for it.
