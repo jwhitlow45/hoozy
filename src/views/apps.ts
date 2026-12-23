@@ -53,8 +53,7 @@ ${has.map((person) => html`<input type="hidden" name="had" value="${person.usern
 <legend>Who can open it</legend>
 ${people.map(
   (person) => html`<label class="choice"><input type="checkbox" name="person" value="${person.username}"${has.includes(person) && html` checked`}><span class="choice-text">
-<span class="choice-name"><span class="name">${person.displayname}</span>${badges(site, person, me)}</span>
-<span class="meta">${token(person.username)}</span>
+<span class="name">${person.displayname}</span> <span class="meta">(${token(person.username)})</span>${badges(site, person, me)}
 </span></label>`,
 )}
 </fieldset>
