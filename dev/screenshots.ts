@@ -299,7 +299,7 @@ function measure(): Measured {
     const beside = i === 0 && brand && box(line[0]!).top < box(brand).bottom && box(line[0]!).left > box(brand).right;
     if (!beside) on("left line: header links", startOf(line[0]!), left, line[0]);
     else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
-    const shared = matchMedia("(24rem <= width < 30rem)").matches;
+    const shared = matchMedia("(20rem <= width < 30rem)").matches;
     if (shared) on("right line: header links", box(line.at(-1)!).right, right, line.at(-1));
     const space = shared ? box(line[1]!).left - box(line[0]!).right : S5;
     if (space < S2) problems.push(`header links are only ${round(space)} apart`);

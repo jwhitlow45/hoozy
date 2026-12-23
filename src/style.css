@@ -371,8 +371,11 @@ summary {
   }
 }
 
-/* On a phone they share out the line between them, from the left text line to the right. */
-@media (24rem <= width < 30rem) {
+/*
+ * On a phone they share out the line between them, from the left text line to
+ * the right. With text so large that they need several lines, they don't.
+ */
+@media (20rem <= width < 30rem) {
   .nav {
     column-gap: var(--space-2);
     justify-content: space-between;
