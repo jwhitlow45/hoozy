@@ -82,8 +82,12 @@ function parseGoTime(value: string): Date | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-/** The newest notification, or undefined when Authelia has not written one yet. */
-export async function readNotification(path: string): Promise<Notification | undefined> {
+/**
+ * The newest notification. Null when the file holds none: Authelia makes it
+ * empty each time it starts, so an empty one says the notifier writes here.
+ * Undefined when there is no file, as with a mail server.
+ */
+export async function readNotification(path: string): Promise<Notification | null | undefined> {
   let handle;
   try {
     handle = await open(path, "r");
@@ -98,7 +102,7 @@ export async function readNotification(path: string): Promise<Notification | und
     const length = Math.min(size, 64 * 1024);
     const buffer = Buffer.alloc(length);
     const { bytesRead } = await handle.read(buffer, 0, length, size - length);
-    return parseNotification(buffer.subarray(0, bytesRead).toString("utf8"));
+    return parseNotification(buffer.subarray(0, bytesRead).toString("utf8")) ?? null;
   } finally {
     await handle.close();
   }

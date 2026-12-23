@@ -784,3 +784,26 @@ test("the add form suits a phone: capitals in the name only, and what went wrong
   assert.equal(status, 422);
   assert.match(body, /<h1>Add person<\/h1>\s*<p class="notice error" role="alert">[^]*?Not saved\. Fix what’s marked\u00a0below\.[^]*<form/);
 });
+
+test("a page can be refreshed from its header, unless it answers a form", async () => {
+  const session = app.signIn();
+  const button = /<a class="button quiet" href="" aria-label="Refresh">/;
+  for (const path of ["/", "/?q=alex", "/people/robin", "/setup"]) assert.match((await request(app.port, { path, headers: cookieFor(session) })).body, button, path);
+  const refused = await postForm(app.port, "/add", session, { version: "old" });
+  assert.match(refused.body, /<h1>Add person<\/h1>/);
+  assert.doesNotMatch(refused.body, button);
+});
+
+test("the people page says when no one-time code is waiting, and nothing of codes where they don't show here", async () => {
+  const own = await startApp();
+  try {
+    const home = async () => (await request(own.port, { path: "/", headers: cookieFor(own.signIn()) })).body;
+    assert.match(await home(), /<p class="code">K7P4QX2M<\/p>/);
+    writeFileSync(own.fixture.notificationFile, "");
+    assert.match(await home(), /<h2 id="code">[^]*?<p>None waiting\.<\/p>/);
+    rmSync(own.fixture.notificationFile);
+    assert.doesNotMatch(await home(), /id="code"/);
+  } finally {
+    await own.close();
+  }
+});

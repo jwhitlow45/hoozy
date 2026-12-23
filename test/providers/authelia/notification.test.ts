@@ -59,9 +59,11 @@ test("nothing that looks like a notification", () => {
   assert.equal(parseNotification("hello\nworld\n"), undefined);
 });
 
-test("a missing file means no notification yet", async () => {
+test("a missing file is told apart from an empty one, which says that codes will show here", async () => {
   const fixture = makeFixtureDir();
   assert.equal(await readNotification(join(fixture.dir, "nope.txt")), undefined);
+  writeFileSync(join(fixture.dir, "empty.txt"), "");
+  assert.equal(await readNotification(join(fixture.dir, "empty.txt")), null);
   assert.equal((await readNotification(fixture.notificationFile))?.code, "K7P4QX2M");
   writeFileSync(fixture.notificationFile, `${"x".repeat(200 * 1024)}\n${sample}`);
   assert.equal((await readNotification(fixture.notificationFile))?.code, "K7P4QX2M", "reads the end of a large file");

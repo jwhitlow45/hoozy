@@ -35,8 +35,8 @@ export interface HomeData {
 export function homePage(frame: Frame, site: Site, data: HomeData): Html {
   const { now, overview } = data;
   const names = new Map(data.people.map((person) => [person.username, person.displayname]));
-  const code = overview.code && codeCard(site, overview.code, now);
-  const fresh = overview.code?.date && now.getTime() - overview.code.date.getTime() < FRESH_CODE_MS;
+  const fresh = Boolean(overview.code?.date && now.getTime() - overview.code.date.getTime() < FRESH_CODE_MS);
+  const code = overview.code !== undefined && codeCard(site, overview.code, now);
   const list = html`<section class="section" aria-labelledby="people">
 <div class="title-row">
 <h1 id="people">People</h1>
@@ -104,15 +104,22 @@ ${chips("Groups", groupChips(site, person.groups))}
 </a></li>`;
 }
 
-/** The newest message the provider would have mailed, which holds the code someone needs to change a second factor. */
-function codeCard(site: Site, code: Code, now: Date): Html {
-  const who = code.recipient ? token(code.recipient) : "someone";
+/**
+ * The newest message the provider would have mailed, which holds the code
+ * someone needs to change a second factor. There with none waiting too, so an
+ * admin knows where to look.
+ */
+function codeCard(site: Site, code: Code | null, now: Date): Html {
   return html`<section class="card" aria-labelledby="code">
 <h2 id="code">One\u2011time code</h2>
 <p class="meta">${prose(`${site.name} asks for it before someone adds or removes a passkey or authenticator app.`)}</p>
-${code.code ? html`<p class="code">${code.code}</p>` : html`<p>${code.subject || "A message with no code"}</p>`}
-${dots([html`Sent to&nbsp;${who}`, code.date ? time(code.date, now, { capital: true }) : code.dateText, code.ip && html`From&nbsp;${token(code.ip)}`])}
+${code === null ? html`<p>None waiting.</p>` : sentCode(code, now)}
 </section>`;
+}
+
+function sentCode(code: Code, now: Date): Html {
+  return html`${code.code ? html`<p class="code">${code.code}</p>` : html`<p>${code.subject || "A message with no code"}</p>`}
+${dots([html`Sent to&nbsp;${code.recipient ? token(code.recipient) : "someone"}`, code.date ? time(code.date, now, { capital: true }) : code.dateText, code.ip && html`From&nbsp;${token(code.ip)}`])}`;
 }
 
 function appCount({ apps }: Site, groups: string[]): Html | undefined {

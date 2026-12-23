@@ -85,7 +85,8 @@ export interface Overview {
   /** Undefined when sign-in times are unknown for everyone, so nobody is said to have never signed in. */
   knowsSignIns: boolean;
   bans: Ban[];
-  code?: Code | undefined;
+  /** Null when codes show here and none is waiting. Undefined when they don't show here. */
+  code?: Code | null | undefined;
   /** Whether factors and bans can be removed right now. */
   writable: boolean;
 }

@@ -107,8 +107,8 @@ export class Authelia implements Provider {
 
   async #codeCheck(): Promise<Check> {
     try {
-      if (await this.#code()) return { state: "good", title: "One\u2011time codes show here" };
-      return { state: "note", title: "No one\u2011time code to show yet", help: "They show here when Authelia writes its messages to a file, in place of sending email, and that file is mounted." };
+      if ((await this.#code()) !== undefined) return { state: "good", title: "One\u2011time codes show here" };
+      return { state: "note", title: "One\u2011time codes don’t show here", help: "They do when Authelia writes its messages to a file, in place of sending email, and that file is mounted." };
     } catch (error) {
       this.#log(`notification file: ${(error as Error).message}`);
       return { state: "fix", title: "One\u2011time codes can’t be read", help: "Let this container’s user read the file Authelia writes its messages to." };
@@ -232,7 +232,7 @@ export class Authelia implements Provider {
     return this.#db.bans().map(({ id, kind, target, time, expires, reason }) => ({ id: String(id), kind, target, time, expires, reason: BAN_REASONS[reason] ?? reason }));
   }
 
-  async #code(): Promise<Code | undefined> {
+  async #code(): Promise<Code | null | undefined> {
     const found = await readNotification(this.#notificationFile);
     return found && { code: found.code, subject: found.subject, recipient: found.recipientName || found.recipientAddress, date: found.date, dateText: found.dateText, ip: found.sourceIp };
   }
