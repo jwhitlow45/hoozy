@@ -16,7 +16,7 @@ Pocket ID has no passwords. People sign in with passkeys, and this page makes a 
 4. On the client's **General** tab, turn on **PKCE**. Turn on **Requires re-authentication** as well, and Pocket ID asks for your passkey every time you sign in to this page.
 5. On its **Access** tab, choose **Selected groups** and add `accounts-admin`.
 
-Pocket ID can only let groups in, not one person, and groups can be edited on this page. It is `ADMIN_USER` that keeps the others in that group out. If they should all be admins here, set `ADMIN_GROUP` to `accounts-admin`. Otherwise this page doesn't know what the group is for, so don't take yourself out of it here. If you did, an admin of Pocket ID can put you back.
+Pocket ID can only let groups in, not one person, and groups can be edited on this page. So set `ADMIN_GROUP` to `accounts-admin` as well as `ADMIN_USER` to yourself. Then this page knows what the group is for, and won't take you out of it. Whoever you add to it is an admin here too.
 
 People can change their own username in Pocket ID, so set `ADMIN_SUB` too. Open **Users**, then yourself, and choose **Copy user ID** from the menu.
 
@@ -45,7 +45,9 @@ With it this page can change, delete and sign in as everyone who is not an admin
 | `OIDC_ISSUER` | Pocket ID's `APP_URL`, such as `https://id.example.com`, with no slash at the end |
 | `OIDC_CLIENT_SECRET_FILE` | The file with the client secret |
 | `PROVIDER_TOKEN_FILE` | The file with the API key |
+| `ADMIN_USER` | Your username |
 | `ADMIN_SUB` | Your user ID |
+| `ADMIN_GROUP` | `accounts-admin` |
 
 Pocket ID signs ID tokens with RS256 unless you picked another algorithm, for the client or with `key-rotate`. If you did, set `OIDC_ID_TOKEN_ALG` to match. ML-DSA doesn't work with this page.
 

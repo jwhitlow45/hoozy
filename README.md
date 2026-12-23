@@ -142,7 +142,7 @@ Then use "Send a test" on the Setup page. A change never waits for its alert, an
 - **Forms** need the exact `Origin` and the session's CSRF token.
 - **Pages** have no JavaScript at all, and the Content-Security-Policy allows none.
 - **Your own account** and the main admin's can't be disabled or deleted here, and can't lose their last second factor.
-- **Stale pages** are refused: a change made from a page that is out of date changes nothing.
+- **Stale pages** are refused: a change made from a page that is out of date changes nothing. An app's page changes only the people you tick or untick.
 - **Secrets** are read from files, never from the environment, and never logged. Passwords, links and tokens never reach the log of changes or an alert.
 - **The container** runs as an unprivileged user with a read-only file system and no capabilities. The image leaves out npm, pnpm and yarn.
 

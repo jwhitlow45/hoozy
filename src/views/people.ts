@@ -287,8 +287,6 @@ ${(page > 1 || history?.more) && html`<div class="actions">${page > 1 && html`<a
 
 // ------------------------------------------------------------------ forms
 
-// ------------------------------------------------------------------ forms
-
 /** What someone belongs to and can open, as a form holds it before it is checked. */
 export interface AccessFormValues {
   groups: string[];
