@@ -1,6 +1,6 @@
 import type { Alerts } from "../alerts.ts";
 import { type Html, html } from "../html.ts";
-import { ICONS } from "../icons.ts";
+import { MARKS } from "../icons.ts";
 import type { Check } from "../provider.ts";
 import type { Session } from "../session.ts";
 import { csrfField, type Frame, layout, message, notice, prose, time } from "./page.ts";
@@ -10,10 +10,10 @@ export function setupPage(frame: Frame & { session: Session }, checks: Check[], 
   const [fix, note, good] = (["fix", "note", "good"] as const).map((state) => checks.filter((check) => check.state === state)) as [Check[], Check[], Check[]];
   return layout(frame, {
     head: html`<h1>Setup</h1>`,
-    body: html`${fix.length > 0 ? checkCard("To fix", "fix", fix, ICONS.cross, "bad-mark") : notice("good", "Nothing to fix.")}
-${note.length > 0 && checkCard("Worth a look", "note", note, ICONS.alert, "warn-mark")}
+    body: html`${fix.length > 0 ? checkCard("To fix", "fix", fix, MARKS.cross, "bad-mark") : notice("good", "Nothing to fix.")}
+${note.length > 0 && checkCard("Worth a look", "note", note, MARKS.alert, "warn-mark")}
 ${alerts && alertsCard(alerts, frame.session, now)}
-${checkCard("Working", "good", good, ICONS.check, "good-mark")}`,
+${checkCard("Working", "good", good, MARKS.check, "good-mark")}`,
   });
 }
 

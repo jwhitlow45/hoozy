@@ -6,7 +6,7 @@ import type { AuditLog } from "./audit.ts";
 import type { EndDates } from "./end-dates.ts";
 import { lasts, LockoutError, mustKeep } from "./guard.ts";
 import { HttpError, redirect } from "./http.ts";
-import { ICONS } from "./icons.ts";
+import { ICONS, MARKS } from "./icons.ts";
 import type { Login } from "./oidc.ts";
 import { ConflictError, type Directory, NotFoundError, type Outcome, type Person, type Provider, ProviderError } from "./provider.ts";
 import type { Session, SessionStore } from "./session.ts";
@@ -70,8 +70,8 @@ export function createKit(deps: AppDeps) {
   const pages = [
     { href: "/", label: "People", icon: ICONS.people, section: /^\/(add$|people\/|$)/ },
     ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps", icon: ICONS.app, section: /^\/apps(\/|$)/ }] : []),
-    { href: "/log", label: "Changes", icon: ICONS.history, section: /^\/(log|backups)(\/|$)/ },
-    { href: "/setup", label: "Setup", icon: ICONS.sliders, section: /^\/setup(\/|$)/ },
+    { href: "/log", label: "Changes", icon: MARKS.history, section: /^\/(log|backups)(\/|$)/ },
+    { href: "/setup", label: "Setup", icon: MARKS.sliders, section: /^\/setup(\/|$)/ },
   ];
 
   function frame(ctx: Ctx, title: string): Frame & { session: Session } {

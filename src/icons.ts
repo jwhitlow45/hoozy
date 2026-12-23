@@ -9,6 +9,7 @@ function icon(shapes: Html): Html {
   return html`<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" aria-hidden="true">${shapes}</svg>`;
 }
 
+/** For groups and apps, and the names an app in the apps file can ask for. */
 export const ICONS = {
   shield: icon(html`<path d="M8 1.75 13 3.5V8c0 3-2.1 5.2-5 6.25C5.1 13.2 3 11 3 8V3.5z"/><path d="m5.75 8 1.6 1.6 2.9-3.1"/>`),
   house: icon(html`<path d="M1.75 7.5 8 2.25l6.25 5.25"/><path d="M3.5 6.25v7.5h9v-7.5"/><path d="M6.5 13.75V10h3v3.75"/>`),
@@ -28,6 +29,12 @@ export const ICONS = {
   radio: icon(html`<circle cx="8" cy="8" r="1"/><path d="M5.2 10.8a4 4 0 0 1 0-5.6M10.8 5.2a4 4 0 0 1 0 5.6"/><path d="M3 13A7 7 0 0 1 3 3M13 3a7 7 0 0 1 0 10"/>`),
   cloud: icon(html`<path d="M4.5 12.75a3 3 0 0 1-.4-5.97 4 4 0 0 1 7.75.72 2.65 2.65 0 0 1-.35 5.25z"/>`),
   app: icon(html`<rect x="2" y="2" width="4.75" height="4.75" rx="1.25"/><rect x="9.25" y="2" width="4.75" height="4.75" rx="1.25"/><rect x="2" y="9.25" width="4.75" height="4.75" rx="1.25"/><rect x="9.25" y="9.25" width="4.75" height="4.75" rx="1.25"/>`),
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+/** What only the pages themselves use. On an app, most of these would pass for a status or a button. */
+export const MARKS = {
   clock: icon(html`<circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.5 1.75"/>`),
   calendar: icon(html`<rect x="2.25" y="3.25" width="11.5" height="10.5"/><path d="M2.25 6.75h11.5M5.5 1.5v3.25M10.5 1.5v3.25"/>`),
   phone: icon(html`<rect x="4" y="1.75" width="8" height="12.5" rx="1"/><path d="M6.75 11.5h2.5"/>`),
@@ -48,8 +55,6 @@ export const ICONS = {
   leave: icon(html`<path d="M6.5 2.25H2.25v11.5H6.5"/><path d="M6 8h8M10.75 4.75 14 8l-3.25 3.25"/>`),
   sliders: icon(html`<path d="M1.5 4.75h6.25M12.25 4.75h2.25M1.5 11.25h2.25M8.25 11.25h6.25"/><circle cx="10" cy="4.75" r="2.25"/><circle cx="6" cy="11.25" r="2.25"/>`),
 } as const;
-
-export type IconName = keyof typeof ICONS;
 
 /**
  * Group icons by the words in the group's name, first match first, so
@@ -72,31 +77,31 @@ export function groupIcon(group: string): Html {
 
 /** For each kind of change in the log (see actions.ts). A kind missing here gets a pencil, as for any other edit. */
 const ACTION_ICONS: Record<string, Html> = {
-  "sign-in": ICONS.enter,
-  "sign-in-refused": ICONS.alert,
-  "sign-out": ICONS.leave,
-  add: ICONS.newPerson,
+  "sign-in": MARKS.enter,
+  "sign-in-refused": MARKS.alert,
+  "sign-out": MARKS.leave,
+  add: MARKS.newPerson,
   admin: ICONS.shield,
   "not-admin": ICONS.shield,
   apps: ICONS.app,
-  "last-day": ICONS.calendar,
-  "no-last-day": ICONS.calendar,
-  ended: ICONS.blocked,
-  "not-ended": ICONS.calendar,
-  "set-password": ICONS.lock,
-  "temporary-password": ICONS.lock,
-  "sign-in-link": ICONS.link,
-  disable: ICONS.blocked,
-  enable: ICONS.check,
-  delete: ICONS.trash,
+  "last-day": MARKS.calendar,
+  "no-last-day": MARKS.calendar,
+  ended: MARKS.blocked,
+  "not-ended": MARKS.calendar,
+  "set-password": MARKS.lock,
+  "temporary-password": MARKS.lock,
+  "sign-in-link": MARKS.link,
+  disable: MARKS.blocked,
+  enable: MARKS.check,
+  delete: MARKS.trash,
   "delete-passkey": ICONS.key,
   "delete-passkeys": ICONS.key,
-  "delete-totp": ICONS.phone,
+  "delete-totp": MARKS.phone,
   "delete-factor": ICONS.shield,
-  restore: ICONS.back,
-  "lift-ban": ICONS.unlocked,
+  restore: MARKS.back,
+  "lift-ban": MARKS.unlocked,
 };
 
 export function actionIcon(action: string): Html {
-  return ACTION_ICONS[action] ?? ICONS.pencil;
+  return ACTION_ICONS[action] ?? MARKS.pencil;
 }

@@ -3,7 +3,7 @@ import type { EndDates } from "../end-dates.ts";
 import { capitalize, day, plural } from "../format.ts";
 import { lasts, mustKeep } from "../guard.ts";
 import { type Html, html, type Part } from "../html.ts";
-import { groupIcon, ICONS } from "../icons.ts";
+import { groupIcon, ICONS, MARKS } from "../icons.ts";
 import type { Ban, Code, Factor, Link, Overview, Person, PersonDetails, SignIn, SignInPage, Summary } from "../provider.ts";
 import type { Session } from "../session.ts";
 import { QUERY_MAX } from "../search.ts";
@@ -40,7 +40,7 @@ export function homePage(frame: Frame, site: Site, data: HomeData): Html {
   const list = html`<section class="section" aria-labelledby="people">
 <div class="title-row">
 <h1 id="people">People</h1>
-<a class="button" href="/add">${ICONS.plus}Add person</a>
+<a class="button" href="/add">${MARKS.plus}Add person</a>
 </div>
 ${problemNotice(overview.problem)}
 ${(data.query !== "" || data.people.length >= SEARCH_FROM) && searchForm(data.query)}
@@ -76,11 +76,11 @@ ${query !== "" && html`<a class="button quiet" href="/">Clear</a>`}
 function factorFacts(summary: Summary | undefined): (Html | false | undefined)[] {
   const { passkeys, totp, others }: Partial<Summary> = summary ?? {};
   if (passkeys === 0 && !totp && others) return [fact(ICONS.shield, "Other second factor")];
-  if (passkeys === 0 && totp === false) return [fact(ICONS.unlocked, others === false ? "No second factor" : "No passkey or authenticator app")];
+  if (passkeys === 0 && totp === false) return [fact(MARKS.unlocked, others === false ? "No second factor" : "No passkey or authenticator app")];
   return [
     passkeys !== undefined && passkeys > 0 && fact(ICONS.key, plural(passkeys, "passkey")),
-    passkeys === 0 && totp === undefined && fact(ICONS.unlocked, "No passkey"),
-    totp && fact(ICONS.phone, "Authenticator app"),
+    passkeys === 0 && totp === undefined && fact(MARKS.unlocked, "No passkey"),
+    totp && fact(MARKS.phone, "Authenticator app"),
   ];
 }
 
@@ -93,10 +93,10 @@ function personRow(site: Site, person: Person, overview: Overview, until: string
 ${dots([token(person.username), person.email && token(person.email)])}
 ${factRow([
   ...factorFacts(summary),
-  summary?.lastSignIn ? fact(ICONS.clock, html`Signed in ${time(summary.lastSignIn, now)}`) : overview.knowsSignIns && fact(ICONS.clock, "Never signed in"),
+  summary?.lastSignIn ? fact(MARKS.clock, html`Signed in ${time(summary.lastSignIn, now)}`) : overview.knowsSignIns && fact(MARKS.clock, "Never signed in"),
   appCount(site, person.groups),
-  until !== undefined && !person.disabled && fact(ICONS.calendar, `Last day ${day(until, now)}`),
-  failures > 0 && fact(ICONS.alert, `${plural(failures, "failed sign\u2011in")} today`, "bad"),
+  until !== undefined && !person.disabled && fact(MARKS.calendar, `Last day ${day(until, now)}`),
+  failures > 0 && fact(MARKS.alert, `${plural(failures, "failed sign\u2011in")} today`, "bad"),
 ])}
 ${chips("Groups", groupChips(site, person.groups))}
 </span>
@@ -128,7 +128,7 @@ function bansCard(bans: Ban[], names: ReadonlyMap<string, string>, session: Sess
 ${bans.map(
   (ban) => html`<li class="item">
 <span class="item-text marked bad-mark">
-${ICONS.blocked}
+${MARKS.blocked}
 <span class="item-title">${ban.kind === "user" ? nameOf(ban.target, names) : token(ban.target)}</span>
 ${dots([ban.kind === "user" ? "User" : "Address", html`Banned ${time(ban.time, now)}`, ban.expires ? html`Until ${time(ban.expires, now, { style: "at" })}` : "No end", ban.reason])}
 </span>
@@ -182,7 +182,7 @@ ${dots([token(person.username), self ? "You" : site.admins.includes(person) && "
 ${site.apps.all.length > 0 && html`<div><dt>Apps</dt><dd>${apps.length > 0 ? chips("Apps", apps) : none}</dd></div>`}
 ${data.until && html`<div><dt>Last day</dt><dd>${capitalize(day(data.until, now))}</dd></div>`}
 </dl>
-<div class="actions"><a class="button small" href="${personPath(person.username, "/edit")}">${ICONS.pencil}Edit</a></div>
+<div class="actions"><a class="button small" href="${personPath(person.username, "/edit")}">${MARKS.pencil}Edit</a></div>
 </section>
 
 ${site.features.credential === "password" ? passwordCard(person, self) : linkCard(site, person, self, session)}
@@ -196,7 +196,7 @@ ${kept
   : html`<p class="meta">${prose(person.disabled ? "Disabled. They can’t sign in." : "Disabling stops sign\u2011in until you enable it again.")}</p>
 <div class="actions">
 <form method="post" action="${personPath(person.username, person.disabled ? "/enable" : "/disable")}">${csrfField(session)}<input type="hidden" name="version" value="${person.version}"><button class="button small">${person.disabled ? "Enable" : "Disable"}</button></form>
-${details.writable && html`<a class="button small danger" href="${personPath(person.username, "/delete")}">${ICONS.trash}Delete person</a>`}
+${details.writable && html`<a class="button small danger" href="${personPath(person.username, "/delete")}">${MARKS.trash}Delete person</a>`}
 </div>`}
 </section>
 `,
@@ -235,7 +235,7 @@ function factorsCard(site: Site, person: Person, factors: Factor[], { details, n
       ? `None yet. Once you enable them, ${site.name} asks for one at their next sign\u2011in.`
       : `None yet. ${site.name} asks for one at their next sign\u2011in.`;
   const kinds = { passkey: "Passkey", totp: undefined, other: undefined };
-  const icons = { passkey: ICONS.key, totp: ICONS.phone, other: ICONS.shield };
+  const icons = { passkey: ICONS.key, totp: MARKS.phone, other: ICONS.shield };
   return html`<section class="card" aria-labelledby="factors">
 <h2 id="factors">${site.features.credential === "link" ? "Passkeys" : "Second factors"}</h2>
 <ul class="list">
@@ -246,13 +246,13 @@ ${icons[factor.kind]}
 <span class="item-title">${factor.name}</span>
 ${dots([kinds[factor.kind], factor.createdAt && html`Added ${time(factor.createdAt, now, { style: "at" })}`, factor.lastUsedAt === null ? "Never used" : factor.lastUsedAt && html`Used ${time(factor.lastUsedAt, now)}`])}
 </span>
-${details.writable && factor !== only && html`<a class="button small danger" href="${personPath(person.username, `/factors/${encodeURIComponent(factor.id)}/delete`)}">${ICONS.trash}Remove</a>`}
+${details.writable && factor !== only && html`<a class="button small danger" href="${personPath(person.username, `/factors/${encodeURIComponent(factor.id)}/delete`)}">${MARKS.trash}Remove</a>`}
 </li>`,
 )}
 ${factors.length === 0 && html`<li class="item"><span class="meta">${prose(none)}</span></li>`}
 </ul>
 ${only && html`<p class="meta">${prose(factors.length === 1 ? `This is ${self ? "your" : "their"} only second factor, so it can’t be removed here.` : `${self ? "Your" : "Their"} only ${factorWord(only)} can’t be removed here, as the rest can run out.`)}</p>`}
-${details.writable && passkeys > 1 && (!kept || lasting.length > passkeys) && html`<div class="actions"><a class="button small danger" href="${personPath(person.username, "/passkeys/delete")}">${ICONS.trash}Remove all passkeys</a></div>`}
+${details.writable && passkeys > 1 && (!kept || lasting.length > passkeys) && html`<div class="actions"><a class="button small danger" href="${personPath(person.username, "/passkeys/delete")}">${MARKS.trash}Remove all passkeys</a></div>`}
 </section>`;
 }
 
@@ -267,7 +267,7 @@ ${more && html`<a class="go" href="${personPath(person.username, "/sign-ins")}">
 function signInList(signIns: SignIn[], now: Date): Html {
   return html`<ul class="list">${signIns.map(
     (signIn) => html`<li class="item"><span class="item-text marked ${signIn.successful ? "good-mark" : "bad-mark"}">
-${signIn.successful ? ICONS.check : signIn.banned ? ICONS.blocked : ICONS.cross}
+${signIn.successful ? MARKS.check : signIn.banned ? MARKS.blocked : MARKS.cross}
 ${dots([signIn.method, !signIn.successful && html`<span class="bad">Failed</span>`, signIn.banned && html`<span class="bad">Banned</span>`], "item-title")}
 ${dots([time(signIn.time, now, { capital: true }), signIn.ip && html`From&nbsp;${token(signIn.ip)}`])}
 </span></li>`,

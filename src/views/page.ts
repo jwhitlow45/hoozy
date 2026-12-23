@@ -2,7 +2,7 @@ import type { Admins } from "../admins.ts";
 import type { AppList } from "../apps.ts";
 import { ago, at, capitalize, fullTime } from "../format.ts";
 import { Html, html, type Part } from "../html.ts";
-import { groupIcon, ICONS } from "../icons.ts";
+import { groupIcon, MARKS } from "../icons.ts";
 import { APP_NAME, LOGO, VIOLET } from "../logo.ts";
 import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
@@ -114,7 +114,7 @@ export function factRow(facts: (Html | false | undefined)[]): Html {
 
 /** What just happened, or what is wrong, in a box above what it is about. */
 export function notice(kind: "good" | "warn" | "error", words: Part, role?: "status" | "alert"): Html {
-  return html`<p class="notice ${kind}"${role && html` role="${role}"`}>${kind === "good" ? ICONS.check : ICONS.alert}<span>${words}</span></p>`;
+  return html`<p class="notice ${kind}"${role && html` role="${role}"`}>${kind === "good" ? MARKS.check : MARKS.alert}<span>${words}</span></p>`;
 }
 
 /** The fewest characters a wrapped token leaves on a line, so a break never strands a stub like "334". */
