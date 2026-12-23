@@ -27,6 +27,8 @@ export interface AppDeps {
   login: Login;
   sessions: SessionStore;
   stylesheet: Buffer;
+  /** The PNG for a phone's home screen. */
+  homeScreenIcon: Buffer;
   now?: () => Date;
   log?: (message: string) => void;
 }

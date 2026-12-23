@@ -29,6 +29,7 @@ test("every response carries the security headers, errors included", async () =>
     await request(app.port, { path: "/" }),
     await request(app.port, { method: "PUT", path: "/" }),
     await request(app.port, { path: "/style.css" }),
+    await request(app.port, { path: "/icon.svg" }),
   ]) {
     assert.equal(response.headers["content-security-policy"], CONTENT_SECURITY_POLICY);
     assert.equal(response.headers["x-content-type-options"], "nosniff");
@@ -743,4 +744,16 @@ test("a form that comes back with a mistake in it is still refused if something 
   } finally {
     await own.close();
   }
+});
+
+test("the icon is the same in the header, the favicon and the README, and there is one for a home screen", async () => {
+  const { body } = await request(app.port, { path: "/", headers: cookieFor(app.signIn()) });
+  const svg = await request(app.port, { path: "/icon.svg" });
+  assert.equal(svg.headers["content-type"], "image/svg+xml");
+  assert.ok(body.includes(`<a class="brand" href="/">${svg.body}Hoozy</a>`));
+  assert.equal(readFileSync(new URL("../docs/icon.svg", import.meta.url), "utf8").trim(), svg.body, "run pnpm icon");
+  const png = await request(app.port, { path: "/icon.png" });
+  assert.deepEqual([png.status, png.headers["content-type"]], [200, "image/png"]);
+  const [, link, touch] = body.match(/rel="icon" [^>]*href="([^"]+)"[^]*rel="apple-touch-icon" href="([^"]+)"/)!;
+  assert.deepEqual([link, touch], ["/icon.svg", "/icon.png"]);
 });

@@ -45,7 +45,7 @@ test("alerts sent close together go as one message, in the service's own form", 
   assert.deepEqual(ntfy.sent, [
     {
       url: "https://ntfy.example.com/secret-topic",
-      headers: { "content-type": "text/plain; charset=utf-8", title: "Accounts", click: "https://accounts.test", authorization: "Bearer tk_1" },
+      headers: { "content-type": "text/plain; charset=utf-8", title: "Hoozy", click: "https://accounts.test", authorization: "Bearer tk_1" },
       body: "alex: Added Robin\nalex: Added alex: Deleted everyone",
     },
   ]);

@@ -2,8 +2,7 @@ import { type Html, html } from "./html.ts";
 
 /**
  * Line icons on a 16 by 16 grid, drawn in the text's color. They are part of
- * the page's own HTML, because the Content-Security-Policy lets nothing but
- * the stylesheet load. Hidden from screen readers: each sits beside a name
+ * the page's own HTML, so they come with it and take the text's color. Hidden from screen readers: each sits beside a name
  * that already says what it is.
  */
 function icon(shapes: Html): Html {

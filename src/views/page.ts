@@ -3,6 +3,7 @@ import type { AppList } from "../apps.ts";
 import { ago, at, capitalize, fullTime } from "../format.ts";
 import { Html, html, type Part } from "../html.ts";
 import { groupIcon } from "../icons.ts";
+import { APP_NAME, LOGO } from "../logo.ts";
 import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
 
@@ -38,6 +39,19 @@ export interface NavLink {
   here: "page" | "section" | false;
 }
 
+/** What every page's head has. The two names are what a phone puts under the icon on its home screen. */
+function commonHead(title: string): Html {
+  return html`<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>${title} · ${APP_NAME}</title>
+<meta name="application-name" content="${APP_NAME}">
+<meta name="apple-mobile-web-app-title" content="${APP_NAME}">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">`;
+}
+
 /**
  * A page. Content given as `head` and `body` puts the flash message between
  * them, below the back link and heading it reports on.
@@ -50,15 +64,11 @@ export function layout(frame: Frame, content: Part | { head: Part; body: Part })
   return html`<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>${frame.title} · Accounts</title>
-<link rel="stylesheet" href="/style.css">
+${commonHead(frame.title)}
 </head>
 <body>
 <header class="bar"><div class="column bar-row">
-<a class="brand" href="/">Accounts</a>
+<a class="brand" href="/">${LOGO}${APP_NAME}</a>
 ${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${label}</a>`)}</nav>`}
 ${session && html`<form class="bar-end" method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form>`}
 </div></header>
@@ -300,12 +310,8 @@ export function signedInPage(): Html {
   return html`<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+${commonHead("Signed in")}
 <meta http-equiv="refresh" content="0;url=/">
-<title>Signed in · Accounts</title>
-<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main class="column page"><p><a class="go" href="/">Continue</a></p></main>

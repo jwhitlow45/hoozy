@@ -6,12 +6,13 @@ export const BODY_LIMIT = 128 * 1024;
 
 /**
  * No script may run, from anywhere: the page has none, so an injected one
- * has nowhere to come from. Styles only from this origin, forms post only
- * here, and no other site may frame the page.
+ * has nowhere to come from. Styles and pictures only from this origin, forms
+ * post only here, and no other site may frame the page.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "style-src 'self'",
+  "img-src 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
   "base-uri 'none'",

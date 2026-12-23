@@ -4,6 +4,7 @@ import { ITSELF } from "./audit.ts";
 import { dayOf } from "./format.ts";
 import { appendCookie, clearCookie, cookie, HttpError, parseCookies, readForm, redirect, sendHtml, sendText, setSecurityHeaders } from "./http.ts";
 import { type AppDeps, createKit } from "./kit.ts";
+import { APP_NAME, LOGO } from "./logo.ts";
 import { LoginRefused } from "./oidc.ts";
 import { type Directory, type Person, ProviderError } from "./provider.ts";
 import { appRoutes } from "./routes/apps.ts";
@@ -26,6 +27,12 @@ export interface App {
  */
 export function createApp(deps: AppDeps): App {
   const host = new URL(deps.publicOrigin).host;
+  /** What anyone may load, signed in or not. */
+  const files = new Map([
+    ["/style.css", { type: "text/css; charset=utf-8", content: deps.stylesheet }],
+    ["/icon.svg", { type: "image/svg+xml", content: Buffer.from(LOGO.value) }],
+    ["/icon.png", { type: "image/png", content: deps.homeScreenIcon }],
+  ]);
   const { sessions } = deps;
   const kit = createKit(deps);
   const { provider, admins, audit, endDates, alerts, now, log } = kit;
@@ -226,9 +233,10 @@ export function createApp(deps: AppDeps): App {
     // attempt against the local port, is refused.
     if (req.headers.host !== host) return sendText(res, 421, "Wrong host.");
 
-    if (path === "/style.css" && method === "GET") {
-      res.writeHead(200, { "Content-Type": "text/css; charset=utf-8", "Content-Length": deps.stylesheet.length });
-      res.end(deps.stylesheet);
+    const file = method === "GET" ? files.get(path) : undefined;
+    if (file) {
+      res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.content.length });
+      res.end(file.content);
       return;
     }
     if (path === "/favicon.ico") return sendText(res, 404, "Not found.");
@@ -246,7 +254,7 @@ export function createApp(deps: AppDeps): App {
 
     if (method === "GET" && path === "/auth/callback") return finishLogin(url, res, cookies, ip);
     if (method === "GET" && path === "/signed-out") {
-      return sendHtml(res, 200, messagePage("Signed out", `You’re signed out of Accounts. ${provider.name} still has you signed in for your other apps.`, { href: "/auth/login", label: "Sign in" }));
+      return sendHtml(res, 200, messagePage("Signed out", `You’re signed out of ${APP_NAME}. ${provider.name} still has you signed in for your other apps.`, { href: "/auth/login", label: "Sign in" }));
     }
 
     const session = sessions.get(cookies.get(SESSION_COOKIE));

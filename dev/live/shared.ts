@@ -99,6 +99,7 @@ export async function startApp(port: number, env: Record<string, string>): Promi
     }),
     sessions: new SessionStore(),
     stylesheet: readFileSync(new URL("../../src/style.css", import.meta.url)),
+    homeScreenIcon: readFileSync(new URL("../../src/icon.png", import.meta.url)),
   });
   const server = createServer(tls, (req, res) => void app.handle(req, res));
   servers.push(server);

@@ -279,7 +279,9 @@ function measure(): Measured {
   // ------------------------------------------------------------ the header
   const brand = document.querySelector(".bar .brand");
   const signOut = document.querySelector(".bar-end .button");
-  if (brand) on("left line: header brand", textLeft(brand), left, brand);
+  const logo = document.querySelector(".bar .logo");
+  if (logo) on("left line: header logo", box(logo).left, left, logo);
+  if (brand && logo) on("centred: header logo", centre(box(logo)), centre(box(brand)), logo);
   const links = [...document.querySelectorAll(".nav a")].filter(shown);
   for (const [i, line] of byLine(links).entries()) {
     const beside = i === 0 && brand && box(line[0]!).top < box(brand).bottom && box(line[0]!).left > box(brand).right;

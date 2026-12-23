@@ -1,5 +1,6 @@
 import { describe } from "./actions.ts";
 import { type AuditEntry, ITSELF } from "./audit.ts";
+import { APP_NAME } from "./logo.ts";
 
 /**
  * A message to Slack or ntfy for each change made here, and for what the
@@ -125,7 +126,7 @@ export class Alerts {
     const request =
       format === "slack"
         ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ text: escapeSlack(text), mrkdwn: false }) }
-        : { headers: { "content-type": "text/plain; charset=utf-8", title: "Accounts", click: this.#publicOrigin, ...(token && { authorization: `Bearer ${token}` }) }, body: text };
+        : { headers: { "content-type": "text/plain; charset=utf-8", title: APP_NAME, click: this.#publicOrigin, ...(token && { authorization: `Bearer ${token}` }) }, body: text };
     let status: number;
     try {
       const response = await this.#fetch(url, { method: "POST", ...request, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });

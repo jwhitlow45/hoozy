@@ -69,6 +69,7 @@ const app = createApp({
   }),
   sessions,
   stylesheet: readFileSync(new URL("./style.css", import.meta.url)),
+  homeScreenIcon: readFileSync(new URL("./icon.png", import.meta.url)),
 });
 
 const server = createServer(app.handle);

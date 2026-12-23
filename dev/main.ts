@@ -85,10 +85,11 @@ const app = createApp({
   endDates: new EndDates(fixture.dataDir),
   checksSecondFactor: true,
   // Nothing leaves this machine: every alert is taken as sent.
-  alerts: new Alerts({ url: "https://ntfy.example.com/accounts", format: "ntfy", token: undefined }, { publicOrigin: origin, log: console.error, fetch: async () => new Response() }),
+  alerts: new Alerts({ url: "https://ntfy.example.com/hoozy", format: "ntfy", token: undefined }, { publicOrigin: origin, log: console.error, fetch: async () => new Response() }),
   login,
   sessions,
   stylesheet: readFileSync(new URL("../src/style.css", import.meta.url)),
+  homeScreenIcon: readFileSync(new URL("../src/icon.png", import.meta.url)),
 });
 
 const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
