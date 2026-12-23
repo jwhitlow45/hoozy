@@ -60,7 +60,7 @@ export type Kit = ReturnType<typeof createKit>;
 export function createKit(deps: AppDeps) {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((message: string) => console.error(message));
-  const { provider, apps, audit, admins, endDates, alerts } = deps;
+  const { provider, apps, audit, admins, endDates, alerts, sessions } = deps;
   const site: Site = { name: provider.name, features: provider.features, apps, admins };
 
   /** The links at the top, each with what the paths of its own page and of those below it look like. */
@@ -157,9 +157,20 @@ export function createKit(deps: AppDeps) {
     await record(ctx, "apps", target, [added.length > 0 && `added ${added.join(", ")}`, removed.length > 0 && `removed ${removed.join(", ")}`].filter(Boolean).join(", "));
   }
 
+  /**
+   * Ends someone's sessions here, apart from the one asking, after a change
+   * to how they sign in. An admin whose last second factor is gone could
+   * otherwise go on to remove everyone else's. And with Authelia, whose IDs
+   * are usernames, a deleted admin would be back in once someone new is made
+   * an admin under the same one.
+   */
+  function endSessions(ctx: Ctx, person: Person): void {
+    sessions.destroyOthers(ctx.session, person.id);
+  }
+
   function field(ctx: Ctx, name: string): string {
     return ctx.form.get(name) ?? "";
   }
 
-  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, field };
+  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, sessions, site, now, log, frame, done, refuse, record, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, endSessions, field };
 }

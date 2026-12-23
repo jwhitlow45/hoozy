@@ -108,6 +108,13 @@ export class SessionStore {
     if (id) this.#sessions.delete(id);
   }
 
+  /** Ends every session but one: all of one person's, or everyone's when no ID is given. */
+  destroyOthers(keep: Session, userId?: string): void {
+    for (const [id, session] of this.#sessions) {
+      if (id !== keep.id && (userId === undefined || session.user.id === userId)) this.#sessions.delete(id);
+    }
+  }
+
   startLogin(state: string, nonce: string, codeVerifier: string): PendingLogin {
     const login: PendingLogin = { id: randomId(), createdAt: this.#now(), state, nonce, codeVerifier };
     this.#logins.set(login.id, login);

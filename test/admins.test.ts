@@ -143,6 +143,53 @@ test("no admin can lock out the main one or themselves, but can lock out another
   }
 });
 
+test("an admin's sessions end when someone changes how they sign in", async () => {
+  for (const path of ["disable", "delete", "factors/", "passkeys/delete"]) {
+    const { app, provider, find } = await start("robin", { admins: group });
+    try {
+      const [robin, elsewhere, kim] = [app.signIn("robin"), app.signIn("robin"), app.signIn("kim")];
+      const person = await find("kim");
+      const factor = encodeURIComponent((await provider.details(person)).factors![0]!.id);
+      const answer = await postForm(app.port, `/people/kim/${path === "factors/" ? `factors/${factor}/delete` : path}`, robin, { version: person.version, confirm: "kim" });
+      assert.equal(answer.status, 303, path);
+      assert.deepEqual([robin, elsewhere, kim].map(({ id }) => app.sessions.get(id) !== undefined), [true, true, false], path);
+    } finally {
+      await app.close();
+    }
+  }
+});
+
+test("so they do with a new password, and your own end everywhere but here", async () => {
+  const app = await startApp({ admins: both });
+  try {
+    const password = "correct horse battery";
+    for (const path of ["password", "temporary-password"]) {
+      const [here, elsewhere, robin] = [app.signIn("alex"), app.signIn("alex"), app.signIn("robin")];
+      const live = () => [here, elsewhere, robin].map(({ id }) => app.sessions.get(id) !== undefined);
+      for (const [username, left] of [["robin", [true, true, false]], ["alex", [true, false, false]]] as const) {
+        assert.ok((await postForm(app.port, `/people/${username}/${path}`, here, { version: (await app.users.read()).version, password, password2: password })).status < 400);
+        assert.deepEqual(live(), left, `${username} ${path}`);
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test("with Authelia, whose IDs are usernames, a deleted admin isn't let back in by someone new under their username", async () => {
+  const app = await startApp({ admins: both });
+  try {
+    const [alex, robin] = [app.signIn("alex"), app.signIn("robin")];
+    const version = async () => (await app.users.read()).version;
+    assert.equal((await postForm(app.port, "/people/robin/delete", alex, { version: await version(), confirm: "robin" })).status, 303);
+    const password = "correct horse battery";
+    assert.equal((await postForm(app.port, "/add", alex, { version: await version(), username: "robin", displayname: "Another Robin", email: "", group: "admins", mode: "typed", password, password2: password })).status, 303);
+    assert.equal((await request(app.port, { path: "/add", headers: cookieFor(robin) })).status, 303);
+  } finally {
+    await app.close();
+  }
+});
+
 test("admins can't take themselves out of the group, unless they are the main admin anyway", async () => {
   const { app, provider, find } = await start("robin");
   try {

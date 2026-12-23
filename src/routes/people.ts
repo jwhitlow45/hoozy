@@ -15,7 +15,7 @@ function sameList(a: string[], b: string[]): boolean {
 
 /** The people list, one person's page, and every change to one. */
 export function peopleRoutes(kit: Kit): Route[] {
-  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, field } = kit;
+  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordApps, sentence, personIn, isMe, keepOne, attempt, endSessions, field } = kit;
   const { routes, get, post } = router();
 
   function accessFrom(ctx: Ctx): views.AccessFormValues {
@@ -223,6 +223,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       }
       await attempt(ctx, personPath(person.username), async () => {
         await provider.setPassword(person, password.value, false, field(ctx, "version"));
+        endSessions(ctx, person);
         await record(ctx, "set-password", person);
         done(ctx, personPath(person.username), "Password set.");
       });
@@ -250,6 +251,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       const password = temporaryPassword();
       await attempt(ctx, personPath(person.username), async () => {
         await provider.setPassword(person, password, true, field(ctx, "version"));
+        endSessions(ctx, person);
         await record(ctx, "temporary-password", person);
         sendHtml(ctx.res, 200, views.temporaryPasswordPage(frame(ctx, "Temporary password"), site, person, password, false));
       });
@@ -273,6 +275,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       await attempt(ctx, personPath(person.username), async () => {
         if (disabled) refuseLockout(person.username, ctx.me.username, admins, "disable");
         await provider.setDisabled(person, disabled, field(ctx, "version"));
+        endSessions(ctx, person);
         await record(ctx, disabled ? "disable" : "enable", person);
         done(ctx, personPath(person.username), `${disabled ? "Disabled" : "Enabled"} ${person.displayname}.`);
       });
@@ -310,6 +313,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     await attempt(ctx, personPath(person.username), async () => {
       refuseLockout(person.username, ctx.me.username, admins, "delete");
       const outcome = await provider.remove(person, field(ctx, "version"));
+      endSessions(ctx, person);
       await record(ctx, "delete", person, outcome.detail);
       // Left behind it would do nothing, unless someone else is given the same ID.
       await endDates.set(person.id, undefined).catch((error: Error) => log(`last day of ${person.username}: ${error.message}`));
@@ -353,6 +357,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     const id = factorId(rawId);
     await attempt(ctx, personPath(person.username), async () => {
       const factor = await provider.removeFactor(person, id, keepOne(ctx, person));
+      endSessions(ctx, person);
       await record(ctx, factor.kind === "totp" ? "delete-totp" : factor.kind === "passkey" ? "delete-passkey" : "delete-factor", person, factor.kind === "totp" ? undefined : factor.name);
       done(ctx, personPath(person.username), factor.kind === "totp" ? "Removed the authenticator app." : `Removed ${views.factorWord(factor)} “${factor.name}”.`);
     });
@@ -380,6 +385,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     const person = personIn(ctx.directory, raw);
     await attempt(ctx, personPath(person.username), async () => {
       const count = await provider.removePasskeys(person, keepOne(ctx, person));
+      endSessions(ctx, person);
       await record(ctx, "delete-passkeys", person, String(count));
       done(ctx, personPath(person.username), `Removed ${count === 1 ? "1 passkey" : `${count} passkeys`}.`);
     });
