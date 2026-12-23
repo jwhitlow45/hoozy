@@ -98,7 +98,7 @@ export function createApp(deps: AppDeps): App {
     const { bans, code } = await provider.news();
     const news = new Map(bans.map((ban) => [`${ban.kind} ${ban.id}`, `${provider.name} banned ${ban.kind === "ip" ? "the address " : ""}${ban.target}: ${ban.reason}`]));
     // Without the code itself: it lets someone change a second factor, and alerts can be read by others.
-    if (code) news.set(`code ${code.recipient} ${code.dateText}`, `${provider.name} has ${code.code ? "a one\u2011time code" : "a message"} for ${code.recipient || "someone"}. It’s on the Accounts page.`);
+    if (code) news.set(`code ${code.recipient} ${code.dateText}`, `${provider.name} has ${code.code ? "a one\u2011time code" : "a message"} for ${code.recipient || "someone"}. It’s on the People page.`);
     for (const [key, text] of news) if (known && !known.has(key)) alerts.send(text);
     known = new Set(news.keys());
   }

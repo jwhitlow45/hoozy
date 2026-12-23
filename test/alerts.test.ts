@@ -137,7 +137,7 @@ test("changes, new bans and a waiting code are sent, and what was there before t
     await own.tick();
     await alerts.settled();
     assert.equal(sent.length, before + 1);
-    assert.match(sent.at(-1)!.body, /^Authelia banned the address 203\.0\.113\.9: Too many failed sign-ins\nAuthelia has a (one-time code|message) for Robin Reyes\. It’s on the Accounts page\.$/);
+    assert.match(sent.at(-1)!.body, /^Authelia banned the address 203\.0\.113\.9: Too many failed sign-ins\nAuthelia has a (one-time code|message) for Robin Reyes\. It’s on the People page\.$/);
     assert.doesNotMatch(sent.at(-1)!.body, /ABCD1234/);
   } finally {
     await own.close();

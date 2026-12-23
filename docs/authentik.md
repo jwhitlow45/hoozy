@@ -4,7 +4,7 @@ Works with authentik 2026.11, through its API. People are its internal and exter
 
 ## Set it up
 
-This blueprint makes everything this page needs: an OpenID Connect client that only you can sign in to, and a service account whose token may do what this page does and nothing else. Change `accounts.example.com` to this page's address and `alex` to your username in authentik, and save it as `accounts.yaml`.
+This blueprint makes everything this page needs: an OpenID Connect client that only you can sign in to, and a service account whose token may do what this page does and nothing else. Change `accounts.example.com` to this page's address and `alex` to your username in authentik, and save it as `hoozy.yaml`.
 
 ```yaml
 version: 1
