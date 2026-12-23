@@ -333,7 +333,7 @@ test("a temporary password is made only from its confirm page", async () => {
   const confirm = await request(app.port, { path: "/people/robin/temporary-password", headers: cookieFor(session) });
   assert.equal(confirm.status, 200);
   assert.match(confirm.body, /Their current password will stop working\./);
-  assert.match(confirm.body, /<button class="button primary">Generate temporary password</, "it takes nothing away for good, so it is not red");
+  assert.match(confirm.body, /<button class="button primary">Generate temporary password<\/button><a [^>]*>Cancel</, "it takes nothing away for good, so it is not red");
   assert.equal(readFileSync(app.fixture.usersFile, "utf8"), before, "the confirm page changes nothing");
   const made = await postForm(app.port, "/people/robin/temporary-password", session, { version: await versionOf() });
   assert.equal(made.status, 200);
