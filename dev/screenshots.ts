@@ -56,6 +56,8 @@ const ENGINES = [
   { name: "webkit", browser: webkit },
 ];
 
+/** Part of a variant's name, such as 390 or webkit-320-dark, to run only those. */
+const only = process.argv[2] ?? "";
 const VARIANTS: Variant[] = [];
 for (const [s, size] of SIZES.entries()) {
   for (const [c, scheme] of (["light", "dark"] as const).entries()) {
@@ -67,6 +69,8 @@ for (const [s, size] of SIZES.entries()) {
 for (const [e, engine] of ENGINES.entries()) {
   VARIANTS.push({ name: `${engine.name}-320-light-200text`, browser: engine.browser, width: 320, height: 568, scheme: "light", bigText: true, shots: e === 0 });
 }
+
+VARIANTS.splice(0, Infinity, ...VARIANTS.filter(({ name }) => name.includes(only)));
 
 function save(name: string, data: Buffer): string {
   let path = join(out, `${name}.png`);
@@ -276,6 +280,13 @@ function measure(): Measured {
   const brand = document.querySelector(".bar .brand");
   const signOut = document.querySelector(".bar-end .button");
   if (brand) on("left line: header brand", textLeft(brand), left, brand);
+  const links = [...document.querySelectorAll(".nav a")].filter(shown);
+  for (const [i, line] of byLine(links).entries()) {
+    const beside = i === 0 && brand && box(line[0]!).top < box(brand).bottom && box(line[0]!).left > box(brand).right;
+    if (!beside) on("left line: header links", textLeft(line[0]!), left, line[0]);
+    else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
+    for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, S5, line[j]);
+  }
   if (signOut) on("right line: sign out", textRight(signOut), right, signOut);
   if (brand && signOut && box(signOut).top < box(brand).bottom) on("centred: header", centre(box(signOut)), centre(box(brand)), signOut);
 
@@ -323,6 +334,13 @@ function measure(): Measured {
           on("left line: title button", box(button).left, left, button);
         }
       }
+    } else if (el.matches(".search")) {
+      const line = byLine([...el.children].filter(shown))[0]!;
+      on("left line: search field", box(line[0]!).left, left, el);
+      const last = line.at(-1)!;
+      on("right line: search", last.matches(".quiet") ? textRight(last) : box(last).right, right, last);
+      for (let i = 1; i < line.length; i++) gap("search field and buttons", box(line[i]!).left - box(line[i - 1]!).right, S2, line[i]);
+      for (const part of line) on("centred: search", centre(box(part)), centre(box(line[0]!)), part);
     } else {
       on("left line: page text", textLeft(el), left, el);
     }
@@ -369,7 +387,7 @@ function measure(): Measured {
 
   // ------------------------------------------------------------ inside cards
   const insetOf = (el: Element) => length(el, "padding-left") + length(el, "border-left-width");
-  for (const el of document.querySelectorAll(".button, input[type=text], input[type=email], input[type=password], .badge, .secret")) {
+  for (const el of document.querySelectorAll(".button, input[type=text], input[type=email], input[type=password], input[type=date], input[type=search], .badge, .secret")) {
     if (!shown(el)) continue;
     const kind = el.matches(".button") ? "button" : el.matches("input") ? "field" : el.matches(".secret") ? "code block" : "badge";
     on(`inset: ${kind} text`, insetOf(el), S3, el);
@@ -407,7 +425,7 @@ function measure(): Measured {
     }
 
     const textual = card.querySelectorAll("h2, :scope > p:not(.secret), .item-title, .item-text > span:not(.dots), .item > .meta, .row-name, .field > label, .field > .help, .field > .field-error, legend, .facts dt, .go");
-    for (const el of new Set(textual)) if (shown(el) && !el.closest(".picker")) on("left line: card text", textLeft(el), cardLeft, el);
+    for (const el of new Set(textual)) if (shown(el) && !el.closest(".picker, .icon ~ .row-text")) on("left line: card text", textLeft(el), cardLeft, el);
     for (const row of card.querySelectorAll(".dots")) {
       for (const line of byLine([...row.children].filter(shown))) on("left line: card text", textLeft(line[0]!), cardLeft, line[0]);
     }
@@ -431,7 +449,7 @@ function measure(): Measured {
     for (const field of card.querySelectorAll("input:not([type=hidden]), .picker")) {
       if (!shown(field) || field.parentElement!.closest(".picker")) continue;
       on("left line: field box", box(field).left, cardLeft, field);
-      if (!field.matches("[type=radio]")) on("right line: field box", box(field).right, cardRight, field);
+      if (!field.matches("[type=radio], [type=checkbox]")) on("right line: field box", box(field).right, cardRight, field);
     }
     for (const block of card.querySelectorAll(".secret")) {
       on("left line: code block", box(block).left, cardLeft, block);
@@ -474,6 +492,12 @@ function measure(): Measured {
     }
     for (const row of card.querySelectorAll(".row")) {
       const text = row.querySelector(".row-text")!;
+      const icon = row.querySelector(":scope > .icon");
+      if (icon) {
+        on("left line: row icon", box(icon).left, cardLeft, row);
+        gap("row icon to text", box(text).left - box(icon).right, S3, row);
+        on("centred: row icon", centre(box(icon)), centre(box(text)), row);
+      }
       const chevron = row.querySelector(".chevron");
       on("right line: chevron tip", tip(chevron, row, "right"), cardRight, row);
       on("centred: chevron", chevron ? centre(box(chevron)) : centre(box(row)), centre(box(text)), row);
@@ -637,6 +661,7 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   for (const list of ["Choose groups", "Choose apps"]) await toggle(list);
   await shoot(page, variant, "07c-edit-picked", report);
   await page.getByLabel("Name").fill("Robin");
+  await page.getByLabel("Last day").fill("2099-12-31");
   await page.getByRole("button", { name: "Save" }).click();
   await shoot(page, variant, "08-person-saved", report);
   await go("/people/robin/password", "09-password");
@@ -650,6 +675,20 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   await page.getByRole("link", { name: "Remove", exact: true }).first().click();
   await shoot(page, variant, "12-confirm-remove-passkey", report);
   await go("/log", "13-log");
+  await go("/backups", "17-backups");
+  await page.getByRole("link", { name: "Restore" }).last().click();
+  await shoot(page, variant, "18-restore", report);
+  await go("/apps", "19-apps");
+  await go("/apps/sonarr", "25-app");
+  await page.getByLabel("Visiting Guest").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await shoot(page, variant, "26-app-saved", report);
+  await go("/setup", "27-setup");
+  await page.getByRole("button", { name: "Send a test" }).click();
+  await shoot(page, variant, "28-setup-tested", report);
+  await go(`/people/${LONG}/sign-ins?page=2`, "29-sign-ins");
+  await go("/?q=featherstonehaugh", "30-search");
+  await go("/?q=nobody", "31-search-none");
   // Focus rings, which only keyboard use shows: a field, then a button reached by Tab.
   await page.goto(`${origin}/add`);
   await page.getByLabel("Email").focus();
@@ -684,7 +723,7 @@ async function walkLinks(browser: Browser, variant: Variant, origin: string, rep
 
 // Each variant gets a server of its own, because the walk edits the fixtures
 // and /dev/reset puts back only its own server's.
-const WORKERS = 6;
+const WORKERS = 10;
 const firstPort = 8450 + Math.floor(Math.random() * 400);
 const reports: Record<string, Measured>[] = VARIANTS.map(() => ({}));
 const queue = [...VARIANTS.entries()];
