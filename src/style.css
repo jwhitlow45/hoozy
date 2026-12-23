@@ -1,0 +1,1141 @@
+/*
+ * The whole look, with no script. Phone first: the base rules are for a
+ * narrow screen, and nothing needs a wider one.
+ *
+ * One spacing scale, in rem so it grows with the reader's text size. Every
+ * margin, gap and padding below is one of these steps, nothing in between,
+ * except the side insets on a narrow screen with large text (see --gutter):
+ *   --space-1  4px   --space-2  8px   --space-3 12px
+ *   --space-4 16px   --space-5 24px   --space-6 32px
+ *
+ * Alignment lines. The header, the page and every card share one column,
+ * and all text shares one pair of lines inside it, --card-inset in from the
+ * column's edges. Cards and notices are the only things that reach the
+ * column's edges, and their text lands on those lines. Titles, the back
+ * link, the header and card contents all start on the left line, and
+ * chevrons, row buttons and Sign out end on the right one.
+ *
+ * Insets are measured from a box's outer edge, so a box with a border takes
+ * the border out of its padding: a card's text is exactly --card-inset in,
+ * and the text in a field, button, badge or code block exactly
+ * --control-inset in. A chip's icon stands a step closer to its edge. dev/screenshots.ts measures every one of these lines.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --column: 40rem;
+  /*
+   * The page's side margin, and how far text sits in from a card's sides.
+   * Both are --space-4 at the default text size on any screen 320px or
+   * wider. On a narrow screen with large text, two rem steps a side would
+   * leave a column too narrow to hold a word, so each stops at a twentieth of
+   * the screen's width, in whole pixels so borders stay sharp.
+   */
+  --gutter: min(var(--space-4), round(down, 5vw, 1px));
+  --card-inset: var(--gutter);
+  --control-inset: var(--space-3);
+  --border: 1px;
+  --chevron: 0.5rem;
+  --h1-leading: 1.25;
+  --tap: 2.75rem; /* 44px: the smallest comfortable target for a thumb. */
+  --radius: 0.75rem;
+  --radius-control: 0.625rem;
+  --radius-pill: 1rem;
+  --label-width: 6.5rem; /* The widest label in a details list, "Username", with room to spare. */
+
+  --text-small: 0.875rem;
+  --text-h2: 1.125rem;
+  --text-h1: 1.5rem;
+  /*
+   * A page title shrinks a little on a narrow screen with large text, so a
+   * long name's words still fit a line rather than leave one letter on the
+   * next. 14% of the page's width is more than --text-h1 at any text size
+   * up to 200% on a 390px screen, and at the default size on any screen.
+   */
+  --h1-size: min(var(--text-h1), 14cqi);
+  --text-code: 1.75rem;
+  --text-secret: 1.5rem; /* Half a temporary password, two groups, fits one line on a 320px screen. */
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ground: #f4f5f7;
+  --surface: #ffffff;
+  --sunken: #eceef2;
+  /* A code block's fill, set off from the card around it. */
+  --fill: #eceef2;
+  --line: #e0e3e8;
+  --line-strong: #c3c8d1;
+  /* A field's or radio's edge: at least 3:1 against both the card and the field's own fill. */
+  --field-line: #828894;
+  --text: #191c21;
+  --muted: #5b6270;
+  --accent: #2f5bd3;
+  --on-accent: #ffffff;
+  --accent-wash: #e7edfc;
+  --danger: #b4261e;
+  --danger-wash: #fcebea;
+  --good: #1d7238;
+  --good-wash: #e6f4ea;
+  --warn: #8a5300;
+  --warn-wash: #fdf1dc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0f1115;
+    --surface: #181b21;
+    --sunken: #21252d;
+    --fill: #333944;
+    --line: #2a2f38;
+    --line-strong: #434a57;
+    --field-line: #666e7c;
+    --text: #eceef2;
+    --muted: #a2a9b6;
+    --accent: #93b1ff;
+    --on-accent: #0f1115;
+    --accent-wash: #1d2742;
+    --danger: #ff8f86;
+    --danger-wash: #3b1e1c;
+    --good: #74d192;
+    --good-wash: #16301f;
+    --warn: #f3c46e;
+    --warn-wash: #352a12;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+ * Usernames, emails, groups and addresses can be one long word. Each comes
+ * with its own break points between its parts (see token in views.ts).
+ * Breaking anywhere is the last resort, for a part too long for a whole
+ * line, so nothing ever pushes past the screen's edge.
+ */
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 1rem/1.5 var(--font);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Every grid here is one column that never grows past its container, so a
+ * long word wraps instead of widening the page.
+ */
+.page,
+.section,
+.heading,
+.card,
+.stack,
+.field,
+.facts,
+.facts > div,
+fieldset,
+.person-text,
+.item-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd,
+fieldset {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A short text, such as a heading, a label or a fact, breaks evenly where
+ * the browser can rather than leave one word alone. A paragraph does not:
+ * WebKit's pretty also evens out every line of a paragraph, so each ends
+ * well short of the edge and a hyphenated name splits where it would fit.
+ * A paragraph fills each line instead, and holds its last two words
+ * together so the last line is never one word (see prose in views.ts).
+ */
+h2,
+dd,
+label,
+legend,
+.name,
+.item-title,
+.item-text > span,
+.dots > * {
+  text-wrap: pretty;
+}
+
+/*
+ * A long name in a title, back link or details list splits with a hyphen,
+ * where a dictionary allows, rather than at any letter. Only on a column
+ * narrower than 15 of the reader's root text size, where its longest words
+ * cannot fit a line: on a wider one nothing is hyphenated. Prose is left
+ * alone, because its words fit even there and a hyphen would only shave a
+ * line. At least four letters stay on each side of the hyphen.
+ */
+.page {
+  container: page / inline-size;
+}
+
+@container page (width < 15rem) {
+  h1,
+  .back,
+  .name,
+  .facts dd,
+  .item-title {
+    hyphens: auto;
+    hyphenate-limit-chars: 8 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+  }
+}
+
+/* Never in a token, where a hyphen added at a line's end would read as part of it. */
+.token {
+  hyphens: manual;
+}
+
+/* A hyphen inside a token, held to the next character so the line cannot break after it. */
+.nobreak {
+  white-space: nowrap;
+}
+
+h1 {
+  text-wrap: balance;
+  font-size: var(--h1-size);
+  line-height: var(--h1-leading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-h2);
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ layout */
+
+.column {
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.bar {
+  background: var(--surface);
+  border-bottom: var(--border) solid var(--line);
+}
+
+/* The header's text sits on the page's text lines, --card-inset inside the column. */
+.bar-row {
+  padding-inline: calc(var(--gutter) + var(--card-inset));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-height: calc(var(--tap) + var(--space-3));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/*
+ * A quiet button's label sits inside its padding. At the end of the bar its
+ * form is pulled out by that inset, so the label, not the invisible box,
+ * meets the right text line like everything else. When very large text
+ * pushes it onto a line of its own, it stays at the right.
+ */
+.bar-end {
+  margin-inline: auto calc(-1 * var(--control-inset));
+}
+
+.bar-end .button {
+  white-space: nowrap;
+}
+
+.page {
+  gap: var(--space-5);
+  padding-block: var(--space-5) var(--space-6);
+}
+
+/*
+ * Page text that is not in a card, titles and the back link among them,
+ * starts and ends on the same lines as the text inside cards.
+ */
+.page > :not(.card, .notice, .section),
+.section > :not(.card, .notice) {
+  margin-inline: var(--card-inset);
+}
+
+/* As far from its list as any page title is from what it heads. */
+.section {
+  gap: var(--space-5);
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/*
+ * The button is taller than the heading's line. It hangs equally above and
+ * below it, so the row is only as tall as the heading and the heading keeps
+ * the same distance to the list as a title on any other page.
+ */
+.title-row > .button {
+  margin-block: calc((var(--h1-size) * var(--h1-leading) - var(--tap)) / 2);
+}
+
+/*
+ * A column too narrow for the heading and the button side by side, at the
+ * reader's text size, puts the button under the heading on the left line.
+ * It stops hanging there, so the heading is --space-3 above it and the list
+ * --space-5 below it, as between any other blocks. The test is the
+ * column's width, not whether the row has wrapped, which CSS cannot see.
+ * "People" and "Add person" need about 14rem, so 16rem leaves a margin.
+ */
+@container page (width < 16rem) {
+  .title-row {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .title-row > .button {
+    margin-block: 0;
+  }
+}
+
+.heading {
+  gap: var(--space-1);
+}
+
+/*
+ * A link on its own line, as text: the back link above a heading, and "See
+ * all changes". Its padding makes a full-height target, and the negative
+ * margin takes that padding back out, so its text sits exactly where a line
+ * of text would.
+ */
+.back,
+.go {
+  justify-self: start;
+  padding-block: calc((var(--tap) - 1.5em) / 2);
+  margin-block: calc((var(--tap) - 1.5em) / -2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/*
+ * A long name wraps under itself, --space-4 in, with the arrow filling that
+ * space on the first line. The link sits --space-4 above its title, not
+ * --space-5: its line ends in room for descenders and the title's starts in
+ * its leading, so the smaller step leaves as much space between the ink of
+ * the two as between the title and the card below it.
+ */
+.back {
+  padding-inline-start: var(--space-4);
+  text-indent: calc(-1 * var(--space-4));
+  margin-block-end: calc((var(--tap) - 1.5em) / -2 - (var(--space-5) - var(--space-4)));
+}
+
+/*
+ * A chevron: two sides of a square turned 45 degrees. Turned, the square is
+ * sqrt(2) times as wide, so its tip sticks out past its box by --bleed. The
+ * margin takes that back, which puts the tip itself on the text line.
+ */
+.chevron {
+  --bleed: calc((sqrt(2) - 1) * var(--chevron) / 2);
+  display: inline-block;
+  flex: none;
+  width: var(--chevron);
+  height: var(--chevron);
+  border: solid currentColor;
+  transform: rotate(45deg);
+}
+
+.back .chevron {
+  margin-inline: var(--bleed) calc(var(--space-4) - var(--chevron) - var(--bleed));
+  border-width: 0 0 2px 2px;
+  transform: translateY(-0.125em) rotate(45deg);
+}
+
+.person .chevron {
+  margin-inline-end: var(--bleed);
+  border-width: 2px 2px 0 0;
+  color: var(--muted);
+}
+
+/* A card is a container, so what is inside can size itself to the card's width. */
+.card {
+  container-type: inline-size;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: calc(var(--space-4) - var(--border)) calc(var(--card-inset) - var(--border));
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------ text */
+
+.meta {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/*
+ * Facts in a row, with a dot between them. Each dot hangs in the gap before
+ * its fact, and the row clips whatever sits left of its edge, so a fact that
+ * starts a new line never starts with a dot.
+ */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
+  overflow: hidden;
+}
+
+.dots > * {
+  position: relative;
+  min-width: 0;
+}
+
+.dots > *::before {
+  content: "·";
+  position: absolute;
+  inset-inline-end: 100%;
+  width: var(--space-4);
+  text-align: center;
+  color: var(--muted);
+}
+
+.bad {
+  color: var(--danger);
+}
+
+.facts {
+  gap: var(--space-3);
+}
+
+.facts > div {
+  min-width: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.facts dd {
+  min-width: 0;
+}
+
+/* Side by side once a label and a long value both fit on one line. */
+@media (min-width: 30rem) {
+  .facts > div {
+    grid-template-columns: var(--label-width) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: baseline;
+  }
+
+  .facts dt {
+    font-size: 1rem;
+  }
+}
+
+/* A step further from the line above than text would be, since a chip has an edge of its own. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+/*
+ * A group: its icon and its name. Outlined rather than filled, so it does
+ * not pass for a status such as You or Disabled, and still shows on a row
+ * that fills in under the pointer.
+ */
+.chip,
+.picker:not(:has(> details[open])) .option {
+  display: inline-flex;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding-inline: calc(var(--space-2) - var(--border)) calc(var(--control-inset) - var(--border));
+  border: var(--border) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  line-height: 1.5rem;
+}
+
+/* The chip takes its baseline from the name, not the icon, to line up with the label beside it. */
+.chip .token,
+.option .token {
+  align-self: baseline;
+  min-width: 0;
+}
+
+/* As tall as one line of text, so it stays centered on the first line when the name wraps. */
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1lh;
+  color: var(--muted);
+}
+
+/* A missing value, in the value's own size, so it does not pass for a label. */
+.none {
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 var(--control-inset);
+  border-radius: var(--radius-control);
+  background: var(--accent-wash);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.badge.warn {
+  background: var(--warn-wash);
+  color: var(--warn);
+}
+
+/*
+ * A one-time code or a temporary password: big, monospaced, and selected
+ * whole by one tap. A password too long for one line splits into even
+ * halves at its dashes, which is easier to read out than a short last line.
+ */
+.code {
+  font: 600 var(--text-code) / 1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/*
+ * A one-time code is read out as one piece, so it never wraps. At large
+ * text on a narrow screen it shrinks to fit the card: eight characters,
+ * 5.3em wide with the letter spacing, fill 95% of the card's width at 18cqi.
+ */
+.code:not(.secret) {
+  font-size: min(var(--text-code), 18cqi);
+}
+
+/* What someone must type exactly, in a monospaced face so no character can be mistaken for another. */
+.exact {
+  font-family: var(--mono);
+  font-size: 0.9375em;
+}
+
+.secret {
+  font-size: var(--text-secret);
+  padding: var(--space-3) var(--control-inset);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+}
+
+/* A sign-in link is copied, not read out, so it takes the size of text and fills each line. */
+.secret.link {
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A notice is a box on the page like a card, so its text lands on the same lines. */
+.notice {
+  padding: calc(var(--space-3) - var(--border)) calc(var(--card-inset) - var(--border));
+  border: var(--border) solid;
+  border-radius: var(--radius);
+}
+
+.notice.good {
+  background: var(--good-wash);
+  border-color: color-mix(in srgb, var(--good) 35%, transparent);
+  color: var(--good);
+}
+
+.notice.error {
+  background: var(--danger-wash);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+}
+
+.notice.warn {
+  background: var(--warn-wash);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--warn);
+}
+
+/* ------------------------------------------------------------ lists */
+
+/* Rows split by a line, inside a card. The first has no line above it and the last no space below. */
+.list > li {
+  padding-block: var(--space-3);
+  border-top: var(--border) solid var(--line);
+}
+
+.list > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.list > li:last-child {
+  padding-bottom: 0;
+}
+
+/*
+ * Text and its button side by side while both fit. When the text is long,
+ * the button wraps below it and starts on the same line as the text.
+ */
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.item-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.item-title {
+  font-weight: 600;
+}
+
+/*
+ * The people list. Each person is one link the width of the card, so the
+ * whole row is the target, with a chevron to say it opens a page. The card's
+ * own padding moves into the rows, so the first name sits --space-4 below
+ * the card's top edge like the heading of any other card, and each row's
+ * text and chevron sit on the card's text lines.
+ */
+.people {
+  gap: 0;
+  padding: calc(var(--space-1) - var(--border)) 0;
+}
+
+.people > li + li {
+  border-top: var(--border) solid var(--line);
+}
+
+/* A row's chevron, like a row's button, is centred on the row's text. */
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) calc(var(--card-inset) - var(--border));
+  color: inherit;
+  text-decoration: none;
+}
+
+.person-text {
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.person-name {
+  font-weight: 650;
+}
+
+@media (hover: hover) {
+  .person:hover {
+    background: var(--sunken);
+  }
+}
+
+/* The first and last rows round off with the card, so a hover fills the corner cleanly. */
+.people > li:first-child .person {
+  border-start-start-radius: calc(var(--radius) - var(--border));
+  border-start-end-radius: calc(var(--radius) - var(--border));
+}
+
+.people > li:last-child .person {
+  border-end-start-radius: calc(var(--radius) - var(--border));
+  border-end-end-radius: calc(var(--radius) - var(--border));
+}
+
+/* ------------------------------------------------------------ forms */
+
+.stack {
+  gap: var(--space-4);
+}
+
+.field {
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field label,
+legend {
+  font-weight: 600;
+}
+
+.help {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) calc(var(--control-inset) - var(--border));
+  border: var(--border) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--text);
+  /* 1rem keeps iOS from zooming the page when the field takes focus. */
+  font: inherit;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+fieldset {
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+/*
+ * A choice is a full tap target, with its text centred in it on one line.
+ * The radio sits on the label's first line, so a label that wraps at large
+ * text still reads from the radio down.
+ */
+.choice {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3);
+  padding-block: calc((var(--tap) - 1lh) / 2);
+}
+
+/*
+ * Drawn here rather than by the browser, which draws a radio differently in
+ * each engine and scheme: a ring like a field's edge, and when chosen an
+ * accent ring around an accent dot. High contrast mode gets the system's own.
+ */
+/*
+ * The first and last choices' targets hang past their text, as the back
+ * link's does, so the legend sits as close above the first choice's text as
+ * a label above its field, and what follows the last choice is as far from
+ * its text as from a field.
+ */
+.choice:first-of-type {
+  margin-top: calc((1lh - var(--tap)) / 2);
+}
+
+.choice:last-of-type {
+  margin-bottom: calc((1lh - var(--tap)) / 2);
+}
+
+input[type="radio"] {
+  appearance: none;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: calc((1lh - 1.25rem) / 2) 0 0;
+  font: inherit;
+  border: 2px solid var(--field-line);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+/* A checkbox is drawn here for the same reason, as a rounded square that fills in with a tick. */
+input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: calc((1lh - 1.25rem) / 2) 0 0;
+  font: inherit;
+  border: 2px solid var(--field-line);
+  border-radius: 0.3125rem;
+  background: var(--ground);
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.3125rem;
+  height: 0.625rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.0625rem) rotate(45deg);
+}
+
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 0.1875rem var(--ground);
+}
+
+@media (forced-colors: active) {
+  input[type="radio"],
+  input[type="checkbox"] {
+    appearance: auto;
+  }
+}
+
+/*
+ * A dropdown for picking several things, with no script (see picker in
+ * views.ts). It looks like a field. Closed, it holds the picked options as
+ * chips, and its summary lies over all of it, so a tap anywhere opens it.
+ * Open, the summary is the top row, and every option is a row to tick.
+ */
+.picker {
+  position: relative;
+  min-width: 0;
+  border: var(--border) solid var(--field-line);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+}
+
+.picker summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+  padding-inline: calc(var(--control-inset) - var(--border));
+  border-radius: calc(var(--radius-control) - var(--border));
+  list-style: none;
+  cursor: pointer;
+}
+
+.picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.picker .chevron {
+  margin-inline: auto var(--bleed);
+  border-width: 0 2px 2px 0;
+  color: var(--muted);
+  transform: translateY(-0.125rem) rotate(45deg);
+}
+
+.picker > details[open] .chevron {
+  transform: translateY(0.125rem) rotate(225deg);
+}
+
+.picker:not(:has(> details[open])) summary {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+/* Closed, only the chips or None show, but a screen reader still hears what the summary does. */
+.picker:not(:has(> details[open])) .picker-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.picker-none {
+  color: var(--muted);
+}
+
+.picker:has(> details[open]) .picker-none,
+.picker:has(.option input:checked) .picker-none {
+  display: none;
+}
+
+.picker:not(:has(> details[open])) .options {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: calc(var(--tap) - 2 * var(--border));
+  padding: calc(var(--space-2) - var(--border));
+  padding-inline-end: calc(var(--control-inset) + var(--chevron) + var(--space-3));
+}
+
+.picker:not(:has(> details[open])) .options > li:not(:has(input:checked)),
+.picker:not(:has(> details[open])) .option input {
+  display: none;
+}
+
+.picker:not(:has(> details[open])) .options > li {
+  max-width: 100%;
+}
+
+.picker:not(:has(> details[open])) .option {
+  background: var(--surface);
+  font-weight: 400;
+}
+
+/*
+ * At large text on a narrow screen, the space kept for the chevron beside
+ * the chips would split a word such as Assistant. The chevron goes below.
+ */
+@container (width < 10rem) {
+  .picker:not(:has(> details[open])):has(.option input:checked) .options {
+    padding-inline-end: calc(var(--space-2) - var(--border));
+    padding-block-end: var(--space-5);
+  }
+
+  .picker:not(:has(> details[open])):has(.option input:checked) summary {
+    align-items: end;
+    padding-block-end: var(--space-2);
+  }
+}
+
+/* As many columns as fit, so ten apps are not ten rows on a wide screen. */
+.picker:has(> details[open]) .options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  border-top: var(--border) solid var(--line);
+}
+
+.picker:has(> details[open]) .option {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+  padding: calc((var(--tap) - 1lh) / 2) calc(var(--control-inset) - var(--border));
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.picker:has(> details[open]) .option input {
+  margin-inline-end: var(--space-1);
+}
+
+@media (hover: hover) {
+  .picker:has(> details[open]) .option:hover {
+    background: var(--sunken);
+  }
+}
+
+/* So a row lit up at the foot of the list follows the field's round corners. */
+.picker:has(> details[open]) .options:last-child {
+  overflow: clip;
+  border-end-start-radius: calc(var(--radius-control) - var(--border));
+  border-end-end-radius: calc(var(--radius-control) - var(--border));
+}
+
+/* A place to name a new group, at the foot of the open list. Closed, it stays only while something is typed in it, since that is sent too. */
+.picker-extra {
+  position: relative;
+  padding: var(--space-3) calc(var(--control-inset) - var(--border));
+  border-top: var(--border) solid var(--line);
+}
+
+.picker-extra input {
+  background: var(--surface);
+}
+
+.picker:not(:has(> details[open])) .picker-extra:has(input:placeholder-shown) {
+  display: none;
+}
+
+/* The password fields show only while "Type one" is chosen. */
+.typed {
+  display: none;
+  padding-top: var(--space-3);
+}
+
+form:has(#mode-typed:checked) .typed {
+  display: grid;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions > form {
+  display: contents;
+}
+
+/*
+ * On a card narrower than 24rem, as on any phone, two buttons may not fit
+ * side by side ("Set password" and "Make temporary password" need about
+ * 20rem), so a card's buttons stack into one column, each as wide as the
+ * card. A stack then reads as one column whatever each label says, and a
+ * label that wraps makes no button wider than the rest.
+ */
+@container (width < 24rem) {
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ------------------------------------------------------------ buttons */
+
+/*
+ * Button kinds by purpose:
+ *
+ * - primary: the one action that finishes what the screen is for. Save,
+ *   Add person, Set password, Done. At most one per form.
+ * - default, .button alone: opens or starts something, or a careful step
+ *   that is easy to undo. Add person on the list, Edit, Set password,
+ *   Make temporary password, Disable, Enable, Lift ban.
+ * - quiet: leaves without changing anything. Cancel on a form, Keep on a
+ *   confirm page, Sign out.
+ * - danger: removes something or takes a protection away. Remove passkey,
+ *   Remove authenticator, Delete person. Each goes through a confirm page
+ *   first.
+ * - danger confirm: the final press on a confirm page, filled with a wash
+ *   so it reads as the armed step. Making a temporary password ends in one
+ *   too, because the current password stops working.
+ * - small: a button inside a card, beside what it acts on. Same tap height.
+ * - a link with an arrow (.back, .go): goes to another page and does
+ *   nothing else.
+ */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--space-2) calc(var(--control-inset) - var(--border));
+  border: var(--border) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/*
+ * On a card under 9rem wide, which only very large text on a phone makes,
+ * a long word can outgrow a button's label. A word of ten letters or more
+ * splits there where a dictionary allows, five letters each side, rather
+ * than at any letter. A shorter one, such as "temporary", never splits.
+ */
+@container (width < 9rem) {
+  .button {
+    hyphens: auto;
+    hyphenate-limit-chars: 10 5 5;
+    -webkit-hyphenate-limit-before: 5;
+    -webkit-hyphenate-limit-after: 5;
+  }
+}
+
+.button.small {
+  font-size: var(--text-small);
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Its border is there but invisible, so its label sits --control-inset in like any other button's. */
+.button.quiet {
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.button.danger {
+  color: var(--danger);
+}
+
+.button.danger.confirm {
+  border-color: var(--danger);
+  background: var(--danger-wash);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--sunken);
+  }
+
+  .button.primary:hover {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
+
+  .button.danger.confirm:hover {
+    background: color-mix(in srgb, var(--danger) 18%, var(--surface));
+  }
+}
