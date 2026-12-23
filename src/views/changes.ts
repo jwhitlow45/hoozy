@@ -1,6 +1,7 @@
 import { describe } from "../actions.ts";
 import { type AuditEntry, ITSELF } from "../audit.ts";
 import { type Html, html } from "../html.ts";
+import { actionIcon } from "../icons.ts";
 import { dots, type Frame, layout, nameOf, prose, time, token } from "./page.ts";
 
 /** The log of changes. */
@@ -9,7 +10,8 @@ function entryRow(entry: AuditEntry, names: ReadonlyMap<string, string>, now: Da
   const date = new Date(entry.time);
   // An address ban's target is an address, never a person.
   const who = entry.action === "lift-ban" && entry.detail === "ip" ? token(entry.target) : nameOf(entry.target, names, entry.name);
-  return html`<li class="item"><span class="item-text">
+  return html`<li class="item"><span class="item-text marked">
+${actionIcon(entry.action)}
 <span>${describe(entry, who)}</span>
 ${dots([time(Number.isNaN(date.getTime()) ? undefined : date, now, { capital: true }), entry.actor === ITSELF ? "Automatic" : html`By&nbsp;${nameOf(entry.actor, names)}`, entry.ip && html`From&nbsp;${token(entry.ip)}`])}
 </span></li>`;

@@ -2,7 +2,7 @@ import type { Admins } from "../admins.ts";
 import type { AppList } from "../apps.ts";
 import { ago, at, capitalize, fullTime } from "../format.ts";
 import { Html, html, type Part } from "../html.ts";
-import { groupIcon } from "../icons.ts";
+import { groupIcon, ICONS } from "../icons.ts";
 import { APP_NAME, LOGO, VIOLET } from "../logo.ts";
 import type { Features, Person } from "../provider.ts";
 import type { Flash, Session } from "../session.ts";
@@ -35,6 +35,7 @@ export interface Frame {
 export interface NavLink {
   href: string;
   label: string;
+  icon: Html;
   /** Whether the page being shown is the one it leads to, or one below that. */
   here: "page" | "section" | false;
 }
@@ -71,12 +72,12 @@ ${commonHead(frame.title)}
 <div class="top-edge"></div>
 <header class="bar"><div class="column bar-row">
 <a class="brand" href="/">${LOGO}${APP_NAME}</a>
-${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${label}</a>`)}</nav>`}
+${frame.nav && html`<nav class="nav" aria-label="Pages">${frame.nav.map(({ href, label, icon, here }) => html`<a href="${href}"${here && html` aria-current="${here === "page" ? "page" : "true"}"`}>${icon}${label}</a>`)}</nav>`}
 ${session && html`<form class="bar-end" method="post" action="/auth/logout">${csrfField(session)}<button class="button quiet">Sign out</button></form>`}
 </div></header>
 <main class="column page">
 ${head}
-${frame.flash && html`<p class="notice ${frame.flash.kind}" role="status">${message(frame.flash.text)}</p>`}
+${frame.flash && notice(frame.flash.kind, message(frame.flash.text), "status")}
 ${body}
 </main>
 </body>
@@ -99,6 +100,21 @@ export function time(date: Date | undefined, now: Date, options: { style?: "ago"
 export function dots(facts: Part[], className = "meta"): Html {
   const shown = facts.filter((fact) => fact !== false && fact !== null && fact !== undefined && fact !== "");
   return html`<span class="${className} dots">${shown.map((fact) => html`<span>${fact}</span>`)}</span>`;
+}
+
+/** A short fact with an icon to spot it by. A longer one wraps under its own words, not under the icon. */
+export function fact(icon: Html, words: Part, className = ""): Html {
+  return html`<span class="fact${className && ` ${className}`}">${icon}<span>${words}</span></span>`;
+}
+
+/** Facts with icons in one row. The icons set them apart, so there are no dots. */
+export function factRow(facts: (Html | false | undefined)[]): Html {
+  return html`<span class="meta fact-row">${facts.filter((one) => one)}</span>`;
+}
+
+/** What just happened, or what is wrong, in a box above what it is about. */
+export function notice(kind: "good" | "warn" | "error", words: Part, role?: "status" | "alert"): Html {
+  return html`<p class="notice ${kind}"${role && html` role="${role}"`}>${kind === "good" ? ICONS.check : ICONS.alert}<span>${words}</span></p>`;
 }
 
 /** The fewest characters a wrapped token leaves on a line, so a break never strands a stub like "334". */
@@ -179,7 +195,7 @@ export function personPath(username: string, rest = ""): string {
 }
 
 export function problemNotice(problem: string | undefined): Part {
-  return problem && html`<p class="notice warn">${prose(problem)}</p>`;
+  return problem && notice("warn", prose(problem));
 }
 
 /** What sets someone apart, after their name. */
@@ -256,7 +272,7 @@ ${o.error && html`<p class="field-error" id="${id}-error">${prose(o.error)}</p>`
 }
 
 export function formError(errors: FieldErrors): Part {
-  return errors.form && html`<p class="notice error" role="alert">${prose(errors.form)}</p>`;
+  return errors.form && notice("error", prose(errors.form), "alert");
 }
 
 // -------------------------------------------------------------- confirming

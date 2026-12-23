@@ -19,7 +19,7 @@ test("the apps are listed with how many people can open each, and each page has 
     assert.equal(list.status, 200);
     assert.match(list.body, /href="\/apps\/sonarr"[\s\S]*?Sonarr[\s\S]*?2 people/);
     assert.match(list.body, /href="\/apps\/radarr"[\s\S]*?Radarr[\s\S]*?1 person</);
-    assert.match(list.body, /<a href="\/apps" aria-current="page">Apps<\/a>/);
+    assert.match(list.body, /<a href="\/apps" aria-current="page"><svg [^]*?<\/svg>Apps<\/a>/);
     const page = await request(own.port, { path: "/apps/sonarr", headers: cookieFor(session) });
     const ticked = [...page.body.matchAll(/name="person" value="([^"]+)" checked/g)].map((m) => m[1]);
     assert.deepEqual(ticked, ["alex", "robin"]);

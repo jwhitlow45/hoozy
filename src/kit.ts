@@ -6,6 +6,7 @@ import type { AuditLog } from "./audit.ts";
 import type { EndDates } from "./end-dates.ts";
 import { lasts, LockoutError, mustKeep } from "./guard.ts";
 import { HttpError, redirect } from "./http.ts";
+import { ICONS } from "./icons.ts";
 import type { Login } from "./oidc.ts";
 import { ConflictError, type Directory, NotFoundError, type Outcome, type Person, type Provider, ProviderError } from "./provider.ts";
 import type { Session, SessionStore } from "./session.ts";
@@ -67,17 +68,17 @@ export function createKit(deps: AppDeps) {
 
   /** The links at the top, each with what the paths of its own page and of those below it look like. */
   const pages = [
-    { href: "/", label: "People", section: /^\/(add$|people\/|$)/ },
-    ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps", section: /^\/apps(\/|$)/ }] : []),
-    { href: "/log", label: "Changes", section: /^\/(log|backups)(\/|$)/ },
-    { href: "/setup", label: "Setup", section: /^\/setup(\/|$)/ },
+    { href: "/", label: "People", icon: ICONS.people, section: /^\/(add$|people\/|$)/ },
+    ...(apps.all.length > 0 ? [{ href: "/apps", label: "Apps", icon: ICONS.app, section: /^\/apps(\/|$)/ }] : []),
+    { href: "/log", label: "Changes", icon: ICONS.history, section: /^\/(log|backups)(\/|$)/ },
+    { href: "/setup", label: "Setup", icon: ICONS.sliders, section: /^\/setup(\/|$)/ },
   ];
 
   function frame(ctx: Ctx, title: string): Frame & { session: Session } {
     const flash = ctx.session.flash;
     ctx.session.flash = undefined;
     const path = ctx.req.url?.split("?")[0] ?? "";
-    return { title, session: ctx.session, flash, nav: pages.map(({ href, label, section }): NavLink => ({ href, label, here: href === path ? "page" : section.test(path) && "section" })) };
+    return { title, session: ctx.session, flash, nav: pages.map(({ href, label, icon, section }): NavLink => ({ href, label, icon, here: href === path ? "page" : section.test(path) && "section" })) };
   }
 
   function done(ctx: Ctx, location: string, text: string): void {

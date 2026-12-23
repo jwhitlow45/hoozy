@@ -342,6 +342,28 @@ a {
   text-decoration: none;
 }
 
+/*
+ * Four icons and names need about 20rem, which a phone has unless it is a
+ * small one. There the names go without icons rather than onto two lines.
+ */
+.nav .icon {
+  display: none;
+}
+
+@media (min-width: 24rem) {
+  .nav {
+    column-gap: var(--space-3);
+  }
+
+  .nav a {
+    gap: var(--space-1);
+  }
+
+  .nav .icon {
+    display: block;
+  }
+}
+
 .nav a[aria-current] {
   color: inherit;
   box-shadow: inset 0 -3px var(--bar-mark);
@@ -355,6 +377,7 @@ a {
 
 @media (min-width: 40rem) {
   .nav {
+    column-gap: var(--space-5);
     order: 0;
     flex: 1;
     align-self: stretch;
@@ -439,6 +462,10 @@ a {
 
   .title-row > .button {
     margin-block: 0;
+  }
+
+  .title-row > .button > .icon {
+    display: none;
   }
 }
 
@@ -550,6 +577,27 @@ a {
   color: var(--danger);
 }
 
+/* Facts with an icon each. One that starts a new line starts with its icon, on the text line. */
+.fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.fact {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* A fact takes its baseline from its words, not its icon, to line up with the ones beside it. */
+.fact > span {
+  align-self: baseline;
+  min-width: 0;
+  text-wrap: pretty;
+}
+
 .facts {
   gap: var(--space-3);
 }
@@ -620,6 +668,14 @@ a {
   color: var(--muted);
 }
 
+/* Where an icon says something the words beside it say too, it shares their color. */
+.fact.bad > .icon,
+.notice > .icon,
+.nav .icon,
+.button > .icon {
+  color: inherit;
+}
+
 /* A missing value, in the value's own size, so it does not pass for a label. */
 .none {
   color: var(--muted);
@@ -686,8 +742,10 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* A notice is a box on the page like a card, so its text lands on the same lines. */
+/* A notice is a box on the page like a card, so its icon lands on the same line as a card's text. */
 .notice {
+  display: flex;
+  gap: var(--space-2);
   padding: calc(var(--space-3) - var(--border)) calc(var(--card-inset) - var(--border));
   border: var(--border) solid;
   border-radius: var(--radius);
@@ -741,6 +799,33 @@ a {
 
 .item-title {
   font-weight: 600;
+}
+
+/* What a row is about, as an icon on its first line. The text is one column beside it, however far it wraps. */
+.marked {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+
+.marked > * {
+  grid-column: 2;
+}
+
+.marked > .icon {
+  grid-area: 1 / 1;
+}
+
+.good-mark > .icon {
+  color: var(--good);
+}
+
+.warn-mark > .icon {
+  color: var(--warn);
+}
+
+.bad-mark > .icon {
+  color: var(--danger);
 }
 
 /*
@@ -901,10 +986,8 @@ legend {
   padding-block: calc((var(--tap) - 1lh) / 2);
 }
 
-/* Someone to tick, with a line for who they are and one for their username. */
+/* Someone to tick: their name, their username in parentheses, and what sets them apart. */
 .choice-text {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 

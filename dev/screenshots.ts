@@ -170,6 +170,16 @@ function measure(): Measured {
     const all = texts(el).flatMap((t) => t.rects.map((r) => r.left));
     return all.length > 0 ? Math.min(...all) : undefined;
   };
+  /** Where something starts: at its icon, if it has one before its words. */
+  const startOf = (el: Element) => {
+    const icon = [...el.querySelectorAll(".icon")].find(shown);
+    return icon ? box(icon).left : textLeft(el);
+  };
+  /** Where a row's words start: after the row's icon, if it has one. */
+  const wordsAt = (el: Element, start: number) => {
+    const icon = el.closest(".marked")?.querySelector(":scope > .icon");
+    return icon ? start + box(icon).width + S2 : start;
+  };
   const textRight = (el: Element) => {
     const all = texts(el).flatMap((t) => t.rects.map((r) => r.right));
     return all.length > 0 ? Math.max(...all) : undefined;
@@ -285,9 +295,9 @@ function measure(): Measured {
   const links = [...document.querySelectorAll(".nav a")].filter(shown);
   for (const [i, line] of byLine(links).entries()) {
     const beside = i === 0 && brand && box(line[0]!).top < box(brand).bottom && box(line[0]!).left > box(brand).right;
-    if (!beside) on("left line: header links", textLeft(line[0]!), left, line[0]);
+    if (!beside) on("left line: header links", startOf(line[0]!), left, line[0]);
     else for (const link of line) on("centred: header links", centre(box(link)), centre(box(brand)), link);
-    for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, S5, line[j]);
+    for (let j = 1; j < line.length; j++) gap("between header links", box(line[j]!).left - box(line[j - 1]!).right, matchMedia("(24rem <= width < 40rem)").matches ? S3 : S5, line[j]);
   }
   if (signOut) on("right line: sign out", textRight(signOut), right, signOut);
   if (brand && signOut && box(signOut).top < box(brand).bottom) on("centred: header", centre(box(signOut)), centre(box(brand)), signOut);
@@ -313,7 +323,7 @@ function measure(): Measured {
     if (el.matches(".card, .notice")) {
       on("box edge: card left", box(el).left, columnLeft, el);
       on("box edge: card right", box(el).right, columnRight, el);
-      if (el.matches(".notice")) on("left line: notice text", textLeft(el), left, el);
+      if (el.matches(".notice")) on("left line: notice icon", startOf(el), left, el);
     } else if (el.matches(".back")) {
       on("left line: back link", tip(el.querySelector(".chevron"), el, "left"), left, el);
       const lines = texts(el).flatMap((t) => t.rects);
@@ -427,9 +437,18 @@ function measure(): Measured {
     }
 
     const textual = card.querySelectorAll("h2, :scope > p:not(.secret), .item-title, .item-text > span:not(.dots), .item > .meta, .row-name, .field > label, .field > .help, .field > .field-error, legend, .facts dt, .go");
-    for (const el of new Set(textual)) if (shown(el) && !el.closest(".picker, .icon ~ .row-text")) on("left line: card text", textLeft(el), cardLeft, el);
-    for (const row of card.querySelectorAll(".dots")) {
-      for (const line of byLine([...row.children].filter(shown))) on("left line: card text", textLeft(line[0]!), cardLeft, line[0]);
+    for (const el of new Set(textual)) if (shown(el) && !el.closest(".picker, .icon ~ .row-text")) on("left line: card text", textLeft(el), wordsAt(el, cardLeft), el);
+    for (const row of card.querySelectorAll(".dots, .fact-row")) {
+      for (const line of byLine([...row.children].filter(shown))) on("left line: card text", startOf(line[0]!), wordsAt(row, cardLeft), line[0]);
+    }
+    for (const mark of card.querySelectorAll(".marked > .icon")) {
+      const line = texts(mark.nextElementSibling!)[0]!.rects[0]!;
+      on("left line: row mark", box(mark).left, cardLeft, mark);
+      on("centred: row mark", centre(box(mark)), (line.top + line.bottom) / 2, mark);
+    }
+    for (const icon of card.querySelectorAll(".fact > .icon")) {
+      const line = texts(icon.nextElementSibling!)[0]!.rects[0]!;
+      on("centred: fact icon", centre(box(icon)), (line.top + line.bottom) / 2, icon);
     }
 
     // Labels and values: stacked on a phone, side by side on a wider screen.
@@ -562,7 +581,7 @@ function measure(): Measured {
   }
 
   // ------------------------------------------------------------ baselines
-  for (const row of document.querySelectorAll(".dots")) {
+  for (const row of document.querySelectorAll(".dots, .fact-row")) {
     for (const line of byLine([...row.children].filter(shown))) {
       const first = texts(line[0]!)[0];
       if (!first) continue;
@@ -572,7 +591,7 @@ function measure(): Measured {
       }
     }
   }
-  for (const name of document.querySelectorAll(".row-name, .item-title")) {
+  for (const name of document.querySelectorAll(".row-name, .item-title, .choice-text")) {
     const parts = texts(name);
     for (const part of parts.slice(1)) if (part.rects[0]!.top < parts[0]!.rects[0]!.bottom) on("baseline: name and badge", baseline(part), baseline(parts[0]!), name);
   }
