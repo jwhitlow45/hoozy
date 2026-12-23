@@ -46,6 +46,8 @@ identity_providers:
         consent_mode: 'implicit'
 ```
 
+With `ADMIN_GROUP`, name the group in place of the person, or beside them: `subject: [['user:alex'], ['group:admins']]`.
+
 You can put Authelia's forward auth in front of this page as well, as a second lock. Then it needs an access rule too:
 
 ```yaml
@@ -98,7 +100,9 @@ Put people in their groups before you change the rules, or they are locked out i
 
 ## Good to know
 
-- **Backups.** Before each change the users file is copied to `data/backups`, newest 20 only. To put one back, use `cp`, never `mv`: a `mv` replaces the file the container has mounted, and this page would go on reading the old one.
+- **Backups.** Before each change the users file is copied to `data/backups`, newest 20 only. Under Changes, Backups, you can see what each would change and put it back. It holds everyone's password as it was then, and nothing from the database, such as passkeys. A backup in which an admin couldn't sign in is refused there.
+
+  To put one back by hand, use `cp`, never `mv`: a `mv` replaces the file the container has mounted, and this page would go on reading the old one.
 
   ```sh
   cp data/backups/users-<time>.yml /path/to/authelia/config/users.yml

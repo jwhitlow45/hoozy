@@ -5,11 +5,17 @@ services:
     # With Authelia, the user that owns users.yml and the database folder.
     user: "1000:1000"
     environment:
+      # Times are shown in this zone, and last days end by it.
       TZ: Etc/UTC
       PUBLIC_ORIGIN: https://accounts.example.com
       ADMIN_USER: alex
+      # Everyone in this group is an admin too.
+      # ADMIN_GROUP: admins
       OIDC_CLIENT_ID: accounts
       OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+
+      # A message for each change, on Slack or ntfy.
+      # ALERTS_URL_FILE: /run/secrets/alerts_url
 
       # Keep one of these and delete the rest.
       PROVIDER: authelia
@@ -28,6 +34,7 @@ services:
     secrets:
       - oidc_client_secret
       # - provider_token
+      # - alerts_url
     volumes:
       - ./data:/data
       - ./apps.yml:/config/apps.yml:ro
@@ -52,3 +59,5 @@ secrets:
     file: ./secrets/oidc_client_secret
   # provider_token:
   #   file: ./secrets/provider_token
+  # alerts_url:
+  #   file: ./secrets/alerts_url

@@ -92,6 +92,8 @@ entries:
 2. Open **Directory > Tokens and App passwords**, copy the token `accounts-page`, and save it in a file only you can read.
 3. Open **Applications > Providers > Accounts page**, choose **Edit**, copy the client secret, and save it in another such file.
 
+With `ADMIN_GROUP`, let that group in as well: open **Applications > Applications > Accounts**, and on **Policy / Group / User Bindings** bind the group.
+
 **Whoever has this token can take over all of authentik.** They can set anyone's password and remove their second factors, those of authentik's own admins too, and then sign in as them. They can also read the recovery codes people have left. Keep it as safe as an admin's password.
 
 Every permission in the list is there for something:
