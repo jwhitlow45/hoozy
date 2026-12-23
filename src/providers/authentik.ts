@@ -1,7 +1,7 @@
 import type { ProviderSettings } from "../config.ts";
 import { refuseLastFactor } from "../guard.ts";
-import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
-import { NotFoundError, ProviderError, TakenError } from "../provider.ts";
+import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
+import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
 /**
@@ -126,19 +126,22 @@ export class Authentik implements Provider {
   }
 
   async details({ id, username }: Person): Promise<PersonDetails> {
-    const [enrolled, passkeys, totp, events] = await Promise.all([
+    const [enrolled, passkeys, totp, signIns] = await Promise.all([
       this.#enrolled(id),
       // The list of someone's devices leaves out the kinds the token may not see, and says nothing. These two would be refused.
       this.#ifReadable(this.#owners("webauthn")),
       this.#ifReadable(this.#owners("totp")),
-      this.#ifReadable(this.#api.get<Page<SignInEvent>>(`/events/events/?actions=login&actions=login_failed&ordering=-created&page_size=10&username=${encodeURIComponent(username)}`)),
+      this.#signIns({ id, username }, NEWEST_SIGN_INS, 1),
     ]);
     return {
       writable: true,
       factors: passkeys && totp && enrolled.map(({ factor }) => factor),
-      // The name could have been someone else's before, or typed by anyone.
-      signIns: events?.results.filter((event) => String(event.user.pk) === id).map(signInFrom),
+      signIns,
     };
+  }
+
+  signIns(person: Person, page: number): Promise<SignInPage | undefined> {
+    return this.#signIns(person, SIGN_INS_PER_PAGE, page);
   }
 
   add(person: NewPerson): Promise<Outcome> {
@@ -218,6 +221,18 @@ export class Authentik implements Provider {
   }
 
   // ------------------------------------------------------------- helpers
+
+  async #signIns({ id, username }: Pick<Person, "id" | "username">, size: number, page: number): Promise<SignInPage | undefined> {
+    const events = await this.#ifReadable(
+      this.#api.get<Page<SignInEvent>>(`/events/events/?actions=login&actions=login_failed&ordering=-created&page_size=${size}&page=${page}&username=${encodeURIComponent(username)}`).catch((error: unknown) => {
+        // authentik has no page past the last one.
+        if (error instanceof ApiError && error.status === 404) return { pagination: { next: 0, count: 0 }, results: [] };
+        throw error;
+      }),
+    );
+    // The name could have been someone else's before, or typed by anyone.
+    return events && { signIns: events.results.filter((event) => String(event.user.pk) === id).map(signInFrom), more: events.pagination.next > 0 };
+  }
 
   #users(): Promise<User[]> {
     return this.#list<User>(`/core/users/?${PEOPLE.map((type) => `type=${type}`).join("&")}&include_roles=false`);

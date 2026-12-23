@@ -29,6 +29,7 @@ export interface Ctx {
   req: IncomingMessage;
   res: ServerResponse;
   session: Session;
+  query: URLSearchParams;
   /** Empty for a GET. */
   form: URLSearchParams;
   ip: string;

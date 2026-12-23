@@ -235,8 +235,10 @@ try {
   await phone.context.clearCookies();
   await answerSignIn(phone, "sam", PASSWORD);
   const { signIns } = await provider.details(sam);
-  assert.deepEqual(signIns?.map(({ successful, method, ip }) => [successful, method, ip]), [[true, "Password", "203.0.113.7"], [false, "Password", "203.0.113.7"]]);
-  assert.equal((await provider.details(await find(ADMIN))).signIns?.[0]?.method, "Password and passkey");
+  assert.deepEqual(signIns?.signIns.map(({ successful, method, ip }) => [successful, method, ip]), [[true, "Password", "203.0.113.7"], [false, "Password", "203.0.113.7"]]);
+  assert.equal((await provider.details(await find(ADMIN))).signIns?.signIns[0]?.method, "Password and passkey");
+  assert.deepEqual(await provider.signIns(sam, 1), signIns);
+  assert.deepEqual(await provider.signIns(sam, 2), { signIns: [], more: false });
   const { failuresToday, lastSignIn } = (await summary("sam"))!;
   assert.equal(failuresToday, 1);
   assert.ok(lastSignIn && Date.now() - lastSignIn.getTime() < 60_000);

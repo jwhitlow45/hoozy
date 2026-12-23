@@ -3,6 +3,7 @@ import { HttpError, sendHtml } from "../http.ts";
 import { CONFLICT, type Ctx, type Kit, type Route, router } from "../kit.ts";
 import { temporaryPassword } from "../passwords.ts";
 import { type Ban, ConflictError, type Directory, type NewPerson, type Outcome, type Person, ProviderError, TakenError } from "../provider.ts";
+import { cleanQuery, search } from "../search.ts";
 import * as check from "../validate.ts";
 import { type Confirm, confirmPage, type FieldErrors, personPath } from "../views/page.ts";
 import * as views from "../views/people.ts";
@@ -22,8 +23,11 @@ export function peopleRoutes(kit: Kit): Route[] {
   }
 
   get(/^\/$/, async (ctx) => {
+    const { people } = ctx.directory;
+    const query = cleanQuery(ctx.query.get("q") ?? "");
+    const found = search(query, people, appList);
     const [overview, recent] = await Promise.all([provider.overview(ctx.directory), audit.recent(6)]);
-    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people: ctx.directory.people, overview, recent, me: ctx.me.username, now: now() }));
+    sendHtml(ctx.res, 200, views.homePage(frame(ctx, "People"), site, { people, query, found, overview, recent, me: ctx.me.username, now: now() }));
   });
 
   // ------------------------------------------------------------- adding
@@ -108,6 +112,15 @@ export function peopleRoutes(kit: Kit): Route[] {
     const person = personIn(ctx.directory, raw);
     const details = await provider.details(person);
     sendHtml(ctx.res, 200, views.personPage(frame(ctx, person.displayname), site, { person, details, me: ctx.me.username, now: now() }));
+  });
+
+  get(/^\/people\/([^/]+)\/sign-ins$/, async (ctx, [raw = ""]) => {
+    const person = personIn(ctx.directory, raw);
+    const asked = ctx.query.get("page") ?? "1";
+    if (!/^[1-9][0-9]{0,3}$/.test(asked)) throw new HttpError(404, "There’s nothing here.");
+    const page = Number(asked);
+    const history = await provider.signIns(person, page);
+    sendHtml(ctx.res, 200, views.signInsPage(frame(ctx, `Sign\u2011ins for ${person.displayname}`), site, person, history, page, now()));
   });
 
   get(/^\/people\/([^/]+)\/edit$/, async (ctx, [raw = ""]) => {

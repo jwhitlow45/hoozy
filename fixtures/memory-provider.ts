@@ -65,6 +65,10 @@ export class MemoryProvider implements Provider {
     return { writable: true, factors: [...this.#current(person).factors], signIns: undefined };
   }
 
+  async signIns(): Promise<undefined> {
+    return undefined;
+  }
+
   async add(person: NewPerson): Promise<Outcome> {
     if (this.#entries.some((entry) => entry.username === person.username)) throw new TakenError();
     const { username, displayname, email, groups } = person;

@@ -252,8 +252,19 @@ test("sign-ins and passkeys are shown as Pocket ID has them", async () => {
   signIn(boss, "2026-12-19T10:00:00Z", "REMOTE_SIGN_IN");
   const { factors, signIns: shown } = await provider.details(await find("boss"));
   assert.deepEqual(factors, [{ id, kind: "passkey", name: "Phone", createdAt: new Date("2026-12-20T09:30:00Z"), lastUsedAt: undefined }]);
-  assert.deepEqual(shown?.map(({ method }) => method), ["Passkey", "Sign\u2011in link or code", "Another device"]);
-  assert.deepEqual(shown[0], { time: new Date("2026-12-21T10:00:00Z"), successful: true, banned: false, method: "Passkey", ip: "203.0.113.7" });
+  assert.equal(shown?.more, false);
+  assert.deepEqual(shown.signIns.map(({ method }) => method), ["Passkey", "Sign\u2011in link or code", "Another device"]);
+  assert.deepEqual(shown.signIns[0], { time: new Date("2026-12-21T10:00:00Z"), successful: true, banned: false, method: "Passkey", ip: "203.0.113.7" });
+});
+
+test("a long history comes a page at a time", async () => {
+  const boss = users[0]!;
+  for (let i = 0; i < 30; i++) signIn(boss, new Date(Date.UTC(2026, 11, 1) - i * 1000).toISOString());
+  const person = await find("boss");
+  const newest = (await provider.details(person)).signIns;
+  assert.deepEqual([newest?.signIns.length, newest?.more], [5, true]);
+  const pages = [await provider.signIns(person, 1), await provider.signIns(person, 2), await provider.signIns(person, 3)];
+  assert.deepEqual(pages.map((page) => [page?.signIns.length, page?.more]), [[25, true], [5, false], [0, false]]);
 });
 
 test("someone is added with the groups that were picked and no others", async () => {

@@ -199,7 +199,7 @@ export function createApp(deps: AppDeps): Handler {
           endSession(session, res);
           return sendHtml(res, 403, messagePage("Signed out", "Your account isn’t an admin any more."));
         }
-        return route.run({ req, res, session, form, ip, directory, me }, match.slice(1));
+        return route.run({ req, res, session, query: url.searchParams, form, ip, directory, me }, match.slice(1));
       };
       return method === "POST" ? inTurn(run) : run();
     }

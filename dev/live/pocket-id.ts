@@ -254,7 +254,7 @@ try {
   assert.equal(details.factors?.length, 2);
   assert.ok(details.factors.some(({ name }) => name === "Laptop"));
   assert.ok(details.factors.every(({ createdAt }) => createdAt && Math.abs(Date.now() - createdAt.getTime()) < 60_000));
-  assert.deepEqual(details.signIns?.map(({ method, successful, ip }) => [method, successful, ip]), [["Sign\u2011in link or code", true, "203.0.113.7"]]);
+  assert.deepEqual(details.signIns?.signIns.map(({ method, successful, ip }) => [method, successful, ip]), [["Sign\u2011in link or code", true, "203.0.113.7"]]);
   const summary = (await provider.overview(await provider.directory())).summaries.get("guest");
   assert.equal(summary?.passkeys, 2);
   assert.ok(summary.lastSignIn && Math.abs(Date.now() - summary.lastSignIn.getTime()) < 60_000);
@@ -307,7 +307,9 @@ try {
   assert.equal(details.factors?.length, 1);
   await assert.rejects(withAdminAccess.removeFactor(ada, details.factors[0]!.id, true), LockoutError);
   await assert.rejects(withAdminAccess.removePasskeys(ada, true), LockoutError);
-  assert.equal(details.signIns?.[0]?.method, "Passkey");
+  assert.equal(details.signIns?.signIns[0]?.method, "Passkey");
+  assert.deepEqual(await provider.signIns(ada, 1), details.signIns);
+  assert.deepEqual(await provider.signIns(ada, 2), { signIns: [], more: false });
 
   step("a link made on the page");
   await mine.page.goto(`${app}/people/guest`);

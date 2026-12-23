@@ -1,5 +1,5 @@
-import type { Ban, Code, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../../provider.ts";
-import { NotFoundError, ProviderError } from "../../provider.ts";
+import type { Ban, Code, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../../provider.ts";
+import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE } from "../../provider.ts";
 import { AutheliaDb, SCHEMA_VERSION, SchemaError } from "./db.ts";
 import { hashPassword } from "./hash.ts";
 import { readNotification } from "./notification.ts";
@@ -81,8 +81,12 @@ export class Authelia implements Provider {
     return {
       ...this.#database(),
       factors: this.#tryRead(() => this.#factors(username), []),
-      signIns: this.#tryRead(() => this.#db.signIns(username, 10), []).map(({ time, successful, banned, authType, remoteIp }): SignIn => ({ time, successful, banned, method: METHODS[authType] ?? authType, ip: remoteIp })),
+      signIns: this.#tryRead(() => this.#signIns(username, NEWEST_SIGN_INS, 0), { signIns: [], more: false }),
     };
+  }
+
+  async signIns({ username }: Person, page: number): Promise<SignInPage | undefined> {
+    return this.#tryRead(() => this.#signIns(username, SIGN_INS_PER_PAGE, (page - 1) * SIGN_INS_PER_PAGE), undefined);
   }
 
   /**
@@ -169,6 +173,15 @@ export class Authelia implements Provider {
   }
 
   // ------------------------------------------------------------- helpers
+
+  #signIns(username: string, limit: number, skip: number): SignInPage {
+    // One more than is shown, to know whether there are older ones.
+    const rows = this.#db.signIns(username, limit + 1, skip);
+    return {
+      signIns: rows.slice(0, limit).map(({ time, successful, banned, authType, remoteIp }): SignIn => ({ time, successful, banned, method: METHODS[authType] ?? authType, ip: remoteIp })),
+      more: rows.length > limit,
+    };
+  }
 
   #factors(username: string): Factor[] {
     const factors = this.#db.passkeys(username).map(({ id, description, createdAt, lastUsedAt }): Factor => ({ id: String(id), kind: "passkey", name: description || "Passkey", createdAt, lastUsedAt }));

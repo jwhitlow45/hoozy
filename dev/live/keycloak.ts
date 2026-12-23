@@ -379,12 +379,14 @@ try {
 
   step("the passkey shows, and as the admin’s only second factor it stays");
   const admin = await find(ADMIN);
-  const { factors = [], signIns = [] } = await provider.details(admin);
+  const { factors = [], signIns: { signIns } = { signIns: [] } } = await provider.details(admin);
   assert.deepEqual(factors.map(({ kind, name }) => [kind, name]), [["passkey", "Laptop"]]);
   await assert.rejects(provider.removeFactor(admin, factors[0]!.id, true), LockoutError);
   await assert.rejects(provider.removePasskeys(admin, true), LockoutError);
   assert.deepEqual([signIns[0]?.method, signIns[0]?.successful, signIns[0]?.ip], ["Sign\u2011in to accounts", true, "203.0.113.7"]);
   assert.ok(Math.abs(Date.now() - signIns[0]!.time!.getTime()) < 60_000);
+  assert.deepEqual((await provider.signIns(admin, 1))?.signIns.slice(0, signIns.length), signIns);
+  assert.deepEqual(await provider.signIns(admin, 9), { signIns: [], more: false });
 
   // --------------------------------------------------------- an app's group
   step("an app lets in only the people in its group");
@@ -449,7 +451,7 @@ try {
   assert.deepEqual(overview.bans.map(({ target }) => target), ["theo"]);
   assert.ok(overview.bans[0]!.expires!.getTime() > Date.now());
   assert.ok(overview.summaries.get("theo")!.failuresToday! >= 3);
-  assert.ok((await provider.details(await find("theo"))).signIns?.some(({ banned, successful }) => banned && !successful));
+  assert.ok((await provider.details(await find("theo"))).signIns?.signIns.some(({ banned, successful }) => banned && !successful));
   await signInAs(theirs.page, "theo", `${PASSWORD} mine`);
   assert.equal(new URL(theirs.page.url()).pathname.includes("/login-actions/"), true, "even the right password is refused");
   assert.equal(await provider.liftBan("user", overview.bans[0]!.id), "theo");

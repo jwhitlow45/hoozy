@@ -245,9 +245,9 @@ export class AutheliaDb {
     });
   }
 
-  signIns(username: string, limit: number): SignIn[] {
+  signIns(username: string, limit: number, skip = 0): SignIn[] {
     return this.#with((db) =>
-      all(db, "SELECT time, successful, banned, auth_type, remote_ip FROM authentication_logs WHERE username = ? ORDER BY id DESC LIMIT ?", username, limit).map((row) => ({
+      all(db, "SELECT time, successful, banned, auth_type, remote_ip FROM authentication_logs WHERE username = ? ORDER BY id DESC LIMIT ? OFFSET ?", username, limit, skip).map((row) => ({
         time: parseSqlTime(row.time),
         successful: bool(row.successful),
         banned: bool(row.banned),

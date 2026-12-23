@@ -3,8 +3,9 @@ import { plural } from "../format.ts";
 import { lasts, mustKeep } from "../guard.ts";
 import { type Html, html, type Part } from "../html.ts";
 import { groupIcon } from "../icons.ts";
-import type { Ban, Code, Factor, Link, Overview, Person, PersonDetails, Summary } from "../provider.ts";
+import type { Ban, Code, Factor, Link, Overview, Person, PersonDetails, SignIn, SignInPage, Summary } from "../provider.ts";
 import type { Session } from "../session.ts";
+import { QUERY_MAX } from "../search.ts";
 import { PASSWORD_MIN } from "../validate.ts";
 import { recentCard } from "./changes.ts";
 import { back, badges, chips, csrfField, dots, field, type FieldErrors, formError, type Frame, groupChips, layout, listed, nameOf, personPath, picker, problemNotice, prose, type Site, time, token } from "./page.ts";
@@ -12,11 +13,16 @@ import { back, badges, chips, csrfField, dots, field, type FieldErrors, formErro
 /** The people list, one person's page, and the forms about them. */
 
 const FRESH_CODE_MS = 15 * 60 * 1000;
+/** A shorter list is quicker to read than to search. */
+const SEARCH_FROM = 6;
 
 // ------------------------------------------------------------------- home
 
 export interface HomeData {
   people: Person[];
+  /** What was searched for. Empty when nothing was, and then `found` is everyone. */
+  query: string;
+  found: Person[];
   overview: Overview;
   recent: AuditEntry[];
   /** The username of the admin at the page. */
@@ -29,25 +35,39 @@ export function homePage(frame: Frame, site: Site, data: HomeData): Html {
   const names = new Map(data.people.map((person) => [person.username, person.displayname]));
   const code = overview.code && codeCard(site, overview.code, now);
   const fresh = overview.code?.date && now.getTime() - overview.code.date.getTime() < FRESH_CODE_MS;
-  return layout(
-    frame,
-    html`
-${fresh && code}
-<section class="section" aria-labelledby="people">
+  const list = html`<section class="section" aria-labelledby="people">
 <div class="title-row">
 <h1 id="people">People</h1>
 <a class="button" href="/add">Add person</a>
 </div>
 ${problemNotice(overview.problem)}
-<ul class="card rows">
-${data.people.map((person) => personRow(site, person, overview, data.me, now))}
-</ul>
-</section>
+${(data.query !== "" || data.people.length >= SEARCH_FROM) && searchForm(data.query)}
+${data.found.length > 0
+  ? html`<ul class="card rows">
+${data.found.map((person) => personRow(site, person, overview, data.me, now))}
+</ul>`
+  : html`<p class="card meta">${prose("Nobody matches. You can search by name, username, email, group or app.")}</p>`}
+</section>`;
+  // Only what was searched for, and the way back to the rest.
+  if (data.query !== "") return layout(frame, list);
+  return layout(
+    frame,
+    html`
+${fresh && code}
+${list}
 ${!fresh && code}
 ${overview.bans.length > 0 && bansCard(overview.bans, names, frame.session, overview.writable, now)}
 ${recentCard(data.recent, names, now)}
 `,
   );
+}
+
+function searchForm(query: string): Html {
+  return html`<form class="search" method="get" action="/" role="search">
+<input name="q" type="search" value="${query}" aria-label="Search people" placeholder="Search people" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${String(QUERY_MAX)}">
+<button class="button">Search</button>
+${query !== "" && html`<a class="button quiet" href="/">Clear</a>`}
+</form>`;
 }
 
 /** What is known about how someone signs in. Undefined parts are left out rather than guessed at. */
@@ -157,7 +177,7 @@ ${site.apps.all.length > 0 && html`<div><dt>Apps</dt><dd>${apps.length > 0 ? chi
 
 ${site.features.credential === "password" ? passwordCard(person, self) : linkCard(site, person, self, session)}
 ${details.factors && factorsCard(site, person, details.factors, data, self, kept)}
-${details.signIns && signInsCard(details.signIns, now)}
+${details.signIns && signInsCard(person, details.signIns, now)}
 
 <section class="card" aria-labelledby="account">
 <h2 id="account">Account</h2>
@@ -224,18 +244,39 @@ ${details.writable && passkeys > 1 && (!kept || lasting.length > passkeys) && ht
 </section>`;
 }
 
-function signInsCard(signIns: NonNullable<PersonDetails["signIns"]>, now: Date): Html {
+function signInsCard(person: Person, { signIns, more }: SignInPage, now: Date): Html {
   return html`<section class="card" aria-labelledby="sign-ins">
 <h2 id="sign-ins">Sign\u2011ins</h2>
-${signIns.length === 0
-  ? html`<p class="meta">None yet.</p>`
-  : html`<ul class="list">${signIns.map(
-      (signIn) => html`<li class="item"><span class="item-text">
+${signIns.length === 0 ? html`<p class="meta">None yet.</p>` : signInList(signIns, now)}
+${more && html`<a class="go" href="${personPath(person.username, "/sign-ins")}">See all sign\u2011ins</a>`}
+</section>`;
+}
+
+function signInList(signIns: SignIn[], now: Date): Html {
+  return html`<ul class="list">${signIns.map(
+    (signIn) => html`<li class="item"><span class="item-text">
 ${dots([signIn.method, !signIn.successful && html`<span class="bad">Failed</span>`, signIn.banned && html`<span class="bad">Banned</span>`], "item-title")}
 ${dots([time(signIn.time, now, { capital: true }), signIn.ip && html`From&nbsp;${token(signIn.ip)}`])}
 </span></li>`,
-    )}</ul>`}
-</section>`;
+  )}</ul>`;
+}
+
+/** Someone's whole history, a page at a time. `history` is undefined when the provider can't say. */
+export function signInsPage(frame: Frame, site: Site, person: Person, history: SignInPage | undefined, page: number, now: Date): Html {
+  const path = (to: number) => personPath(person.username, `/sign-ins${to > 1 ? `?page=${to}` : ""}`);
+  const none = page > 1 ? "There are no older ones." : "None yet.";
+  return layout(frame, {
+    head: html`${back(personPath(person.username), person.displayname)}
+<h1>Sign\u2011ins</h1>`,
+    body: html`<section class="card">
+${history === undefined
+  ? html`<p class="meta">${prose(`${site.name} has no sign\u2011ins this page can read right now.`)}</p>`
+  : history.signIns.length === 0
+    ? html`<p class="meta">${none}</p>`
+    : signInList(history.signIns, now)}
+${(page > 1 || history?.more) && html`<div class="actions">${page > 1 && html`<a class="button small" href="${path(page - 1)}">Newer</a>`}${history?.more && html`<a class="button small" href="${path(page + 1)}">Older</a>`}</div>`}
+</section>`,
+  });
 }
 
 // ------------------------------------------------------------------ forms

@@ -1,7 +1,7 @@
 import type { ProviderSettings } from "../config.ts";
 import { refuseLastFactor } from "../guard.ts";
-import type { Ban, Details, Directory, Factor, Features, Link, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
-import { ConflictError, NotFoundError, ProviderError, TakenError } from "../provider.ts";
+import type { Ban, Details, Directory, Factor, Features, Link, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
+import { ConflictError, NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
 /**
@@ -106,13 +106,17 @@ export class PocketId implements Provider {
   }
 
   async details(person: Person): Promise<PersonDetails> {
-    const [factors, signIns] = await Promise.all([this.#passkeys(person.id), this.#tryRead(async () => (await this.#signIns(10, person.id)).entries)]);
+    const [factors, signIns] = await Promise.all([this.#passkeys(person.id), this.#tryRead(async () => pageOf(await this.#signIns(NEWEST_SIGN_INS, person.id)))]);
     return {
       problem: signIns ? undefined : "Can’t read sign\u2011ins from Pocket ID right now.",
       writable: true,
       factors,
-      signIns: signIns?.map(({ createdAt, event, ipAddress }): SignIn => ({ time: toDate(createdAt), successful: true, banned: false, method: SIGN_IN_METHODS[event] ?? event, ip: ipAddress })),
+      signIns,
     };
+  }
+
+  signIns(person: Person, page: number): Promise<SignInPage | undefined> {
+    return this.#tryRead(async () => pageOf(await this.#signIns(SIGN_INS_PER_PAGE, person.id, page)));
   }
 
   async add({ username, displayname, email, groups }: NewPerson): Promise<Outcome> {
@@ -272,16 +276,19 @@ export class PocketId implements Provider {
     return last;
   }
 
-  /** The newest sign-ins, and whether those are all there are. */
-  async #signIns(limit: number, userId?: string): Promise<{ entries: AuditLog[]; all: boolean }> {
+  /** A page of sign-ins, newest first, and whether it is the last. */
+  async #signIns(limit: number, userId?: string, page = 1): Promise<{ entries: AuditLog[]; all: boolean }> {
     const { data, pagination } = await this.#get<Page<AuditLog>>("/api/admin/audit-logs", {
       ...SIGN_IN_EVENTS,
       "filters[userID]": userId,
+      "pagination[page]": page,
       "pagination[limit]": limit,
       "sort[column]": "createdAt",
       "sort[direction]": "desc",
     });
-    return { entries: data ?? [], all: pagination.totalPages <= 1 };
+    // Asked for a page past the last one, Pocket ID gives the last one again.
+    if (page > Math.max(1, pagination.totalPages)) return { entries: [], all: true };
+    return { entries: data ?? [], all: page >= pagination.totalPages };
   }
 
   /** For parts a page can do without. */
@@ -376,6 +383,13 @@ function names(displayName: string): { displayName: string; firstName: string; l
 function toDate(text: string | undefined): Date | undefined {
   const date = new Date(text ?? "");
   return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function pageOf({ entries, all }: { entries: AuditLog[]; all: boolean }): SignInPage {
+  return {
+    signIns: entries.map(({ createdAt, event, ipAddress }): SignIn => ({ time: toDate(createdAt), successful: true, banned: false, method: SIGN_IN_METHODS[event] ?? event, ip: ipAddress })),
+    more: !all,
+  };
 }
 
 /** Runs work on every item, a few at a time, so a page doesn't flood Pocket ID. */

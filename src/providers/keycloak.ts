@@ -1,7 +1,7 @@
 import type { ProviderSettings } from "../config.ts";
 import { lasts, refuseLastFactor } from "../guard.ts";
-import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, Summary } from "../provider.ts";
-import { NotFoundError, ProviderError, TakenError } from "../provider.ts";
+import type { Ban, Details, Directory, Factor, Features, NewPerson, Outcome, Overview, Person, PersonDetails, Provider, SignIn, SignInPage, Summary } from "../provider.ts";
+import { NEWEST_SIGN_INS, NotFoundError, ProviderError, SIGN_INS_PER_PAGE, TakenError } from "../provider.ts";
 import { Api, ApiError, type Query, RefusedError, refuseStale, segment, versionOf } from "./api.ts";
 
 /**
@@ -120,9 +120,14 @@ export class Keycloak implements Provider {
   }
 
   async details(person: Person): Promise<PersonDetails> {
-    const [factors, { events = [], problem }] = await Promise.all([this.#factors(person), this.#events(`max=10&user=${segment(person.id)}`)]);
+    const [factors, { events = [], problem }] = await Promise.all([this.#factors(person), this.#events(`max=${NEWEST_SIGN_INS + 1}&user=${segment(person.id)}`)]);
     // None is left out rather than shown as none, as Keycloak may have dropped or never saved the ones there were.
-    return { problem, writable: true, factors, signIns: events.length > 0 ? events.map(signIn) : undefined };
+    return { problem, writable: true, factors, signIns: events.length > 0 ? pageOf(events, NEWEST_SIGN_INS) : undefined };
+  }
+
+  async signIns(person: Person, page: number): Promise<SignInPage | undefined> {
+    const { events } = await this.#events(`first=${(page - 1) * SIGN_INS_PER_PAGE}&max=${SIGN_INS_PER_PAGE + 1}&user=${segment(person.id)}`);
+    return events && pageOf(events, SIGN_INS_PER_PAGE);
   }
 
   /** One request adds them whole or not at all, so nobody is left without a password or a group. */
@@ -386,6 +391,11 @@ function splitName(name: string, had?: string): { firstName: string; lastName: s
 
 function succeeded(event: SignInEvent): boolean {
   return event.type === "LOGIN";
+}
+
+/** Events asked for with one more than are shown, to know whether there are older ones. */
+function pageOf(events: SignInEvent[], shown: number): SignInPage {
+  return { signIns: events.slice(0, shown).map(signIn), more: events.length > shown };
 }
 
 /** Keycloak saves which app someone signed in to, one after another in the same session too, but seldom how. */

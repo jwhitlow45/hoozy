@@ -90,14 +90,24 @@ export interface Overview {
   writable: boolean;
 }
 
+/** How many sign-ins a person's own page shows, and how many a page of their history does. */
+export const NEWEST_SIGN_INS = 5;
+export const SIGN_INS_PER_PAGE = 25;
+
 /** What a person's own page shows beside their details. */
 export interface PersonDetails {
   problem?: string | undefined;
   writable: boolean;
   /** Undefined where the provider doesn't show an admin someone's factors. */
   factors: Factor[] | undefined;
-  /** Newest first. Undefined where the provider keeps no history this app can read. */
-  signIns: SignIn[] | undefined;
+  /** The newest few. Undefined where the provider keeps no history this app can read. */
+  signIns: SignInPage | undefined;
+}
+
+export interface SignInPage {
+  signIns: SignIn[];
+  /** Whether there are older ones. */
+  more: boolean;
 }
 
 export interface Features {
@@ -154,6 +164,8 @@ export interface Provider {
   directory(): Promise<Directory>;
   overview(directory: Directory): Promise<Overview>;
   details(person: Person): Promise<PersonDetails>;
+  /** One page of someone's sign-ins, newest first, counted from 1. Undefined where the provider keeps no history this app can read. */
+  signIns(person: Person, page: number): Promise<SignInPage | undefined>;
   add(person: NewPerson, version: string): Promise<Outcome>;
   update(person: Person, details: Details, version: string): Promise<void>;
   /** Changes the groups of several people at once, all or nothing. Left out where the provider takes them one at a time. */

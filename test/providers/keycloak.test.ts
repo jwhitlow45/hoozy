@@ -97,7 +97,10 @@ class StandIn {
     const user = this.users.find((u) => u.id === id);
     if (path === "") return ok({ realm: "home", bruteForceProtected: this.bruteForceProtected });
     if (path === "/events/config") return ok({ eventsEnabled: this.eventsEnabled });
-    if (kind === "events") return ok(this.events.filter((event) => !query.has("user") || (event as { userId: string }).userId === query.get("user")).slice(0, Number(query.get("max"))));
+    if (kind === "events") {
+      const first = Number(query.get("first") ?? 0);
+      return ok(this.events.filter((event) => !query.has("user") || (event as { userId: string }).userId === query.get("user")).slice(first, first + Number(query.get("max"))));
+    }
     if (kind === "attack-detection") {
       const locked = this.users.find((u) => path.endsWith(`/users/${u.id}`));
       if (!locked) return no(404);
@@ -339,7 +342,9 @@ withKeycloak("sign-ins come from the events Keycloak saves", async ({ keycloak, 
   const event = (type: string, ago: number, more: object = {}) => ({ time: now - ago, type, clientId: "sonarr", userId: robin.id, ipAddress: "203.0.113.7", details: { username: "robin" }, ...more });
   keycloak.events = [event("LOGIN_ERROR", 1000, { error: "user_temporarily_disabled" }), event("LOGIN", 2000), event("LOGIN_ERROR", 90_000_000, { error: "invalid_user_credentials", clientId: undefined })];
   const person = await find("robin");
-  assert.deepEqual((await provider.details(person)).signIns, [
+  const { signIns, more } = (await provider.details(person)).signIns!;
+  assert.equal(more, false);
+  assert.deepEqual(signIns, [
     { time: new Date(now - 1000), successful: false, banned: true, method: "Sign\u2011in to sonarr", ip: "203.0.113.7" },
     { time: new Date(now - 2000), successful: true, banned: false, method: "Sign\u2011in to sonarr", ip: "203.0.113.7" },
     { time: new Date(now - 90_000_000), successful: false, banned: false, method: "Sign\u2011in", ip: "203.0.113.7" },
@@ -359,6 +364,17 @@ withKeycloak("sign-ins come from the events Keycloak saves", async ({ keycloak, 
   assert.deepEqual(factors, []);
   assert.match((await provider.overview(await provider.directory())).problem ?? "", /^Sign\u2011ins are missing/);
   assert.match(logged[0] ?? "", /events\/config answered 403/);
+});
+
+withKeycloak("a long history comes a page at a time", async ({ keycloak, provider, find }) => {
+  const robin = keycloak.addUser("robin");
+  keycloak.events = Array.from({ length: 30 }, (_, i) => ({ time: 1_790_000_000_000 - i, type: "LOGIN", userId: robin.id }));
+  const person = await find("robin");
+  const newest = (await provider.details(person)).signIns;
+  assert.deepEqual([newest?.signIns.length, newest?.more], [5, true]);
+  const pages = [await provider.signIns(person, 1), await provider.signIns(person, 2), await provider.signIns(person, 3)];
+  assert.deepEqual(pages.map((page) => [page?.signIns.length, page?.more]), [[25, true], [5, false], [0, false]]);
+  assert.equal(pages[1]?.signIns[0]?.time?.getTime(), 1_790_000_000_000 - 25);
 });
 
 withKeycloak("a lockout shows as a ban until it is lifted", async ({ keycloak, provider }) => {
