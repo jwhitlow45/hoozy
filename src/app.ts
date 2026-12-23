@@ -136,6 +136,10 @@ export function createApp(deps: AppDeps): App {
     appendCookie(res, clearCookie(SESSION_COOKIE, "Strict"));
   }
 
+  function sessionEnded(res: ServerResponse): void {
+    sendHtml(res, 403, messagePage("Signed out", "Your session ended, so nothing changed. Sign in and try again.", { href: "/auth/login", label: "Sign in" }));
+  }
+
   async function startLogin(req: IncomingMessage, res: ServerResponse): Promise<void> {
     // An image, a fetch or a prefetch would otherwise start a sign-in of its
     // own and replace the login cookie of one already under way.
@@ -251,7 +255,7 @@ export function createApp(deps: AppDeps): App {
     if (!session) {
       if (method === "GET") return startLogin(req, res);
       if (path === "/auth/logout") return redirect(res, "/signed-out");
-      return sendHtml(res, 403, messagePage("Signed out", "Your session ended, so nothing changed. Sign in and try again.", { href: "/auth/login", label: "Sign in" }));
+      return sessionEnded(res);
     }
 
     let form = new URLSearchParams();
@@ -271,6 +275,8 @@ export function createApp(deps: AppDeps): App {
       const match = route.pattern.exec(path);
       if (!match) continue;
       const run = async () => {
+        // It can have ended while this request was still arriving or waiting its turn.
+        if (sessions.get(session.id) !== session) return sessionEnded(res);
         const directory = await provider.directory();
         // Checked on every request, so whoever stops being an admin is out at once, however new their session is.
         const me = adminIn(directory, session.user.username);

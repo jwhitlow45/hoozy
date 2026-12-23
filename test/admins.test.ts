@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { test } from "node:test";
 import { MemoryProvider } from "../fixtures/memory-provider.ts";
 import { describe } from "../src/actions.ts";
 import { Admins } from "../src/admins.ts";
 import type { Person } from "../src/provider.ts";
 import { SESSION_COOKIE } from "../src/session.ts";
-import { cookieFor, postForm, request, startApp, type TestApp } from "./helpers.ts";
+import { cookieFor, HOST, ORIGIN, postForm, request, startApp, type TestApp } from "./helpers.ts";
 
 /** More than one admin: who gets in, who is put out, and who can't be locked out. */
 
@@ -272,6 +274,90 @@ test("becoming an admin and stopping to be one are logged in words of their own"
     await postForm(app.port, newest!, session, { version: await version() });
     const logged = (await app.audit.recent(20)).reverse().map((entry) => describe(entry, entry.name ?? entry.target).join(""));
     assert.deepEqual(logged.filter((line) => /admin|Restored/.test(line)).map((line) => line.replace(/ from .*/, "")), ["Made Robin an admin", "Took Robin out of the admins", "Made Kim an admin", "Restored the accounts", "Made Robin an admin"]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a change that waited while its session ended is refused, so two admins can't strip each other", async () => {
+  const { app, provider, find } = await start("robin", { admins: group });
+  try {
+    const [robin, kim] = [app.signIn("robin"), app.signIn("kim")];
+    const answers = await Promise.all([postForm(app.port, "/people/kim/passkeys/delete", robin, {}), postForm(app.port, "/people/robin/passkeys/delete", kim, {})]);
+    assert.deepEqual(answers.map((answer) => answer.status), [303, 403]);
+    assert.match(answers[1]!.body, /Your session ended, so nothing\schanged/);
+    const left = async (username: string) => (await provider.details(await find(username))).factors?.length;
+    assert.deepEqual([await left("robin"), await left("kim")], [2, 0]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a form still arriving when its session ends changes nothing", async () => {
+  const { app, find } = await start("robin", { admins: group });
+  try {
+    const [robin, kim] = [app.signIn("robin"), app.signIn("kim")];
+    const body = new URLSearchParams({ csrf: kim.csrf, version: (await find("alex")).version }).toString();
+    const late = httpRequest({ port: app.port, method: "POST", path: "/people/alex/disable", headers: { host: HOST, origin: ORIGIN, "content-type": "application/x-www-form-urlencoded", "content-length": Buffer.byteLength(body), ...cookieFor(kim) } });
+    const status = new Promise((resolve, reject) => late.once("response", (res) => resolve(res.resume().statusCode)).once("error", reject));
+    late.write(body.slice(0, 10));
+    // The session was found by now: another request sent after it has been answered.
+    await request(app.port, { path: "/", headers: cookieFor(kim) });
+    await postForm(app.port, "/people/kim/passkeys/delete", robin, {});
+    late.end(body.slice(10));
+    assert.equal(await status, 403);
+    assert.equal((await find("alex")).disabled, false);
+  } finally {
+    await app.close();
+  }
+});
+
+test("with no main admin, one who signs in again without a second factor can't take away another's way in", async () => {
+  const { app, provider, find } = await start("kim", { admins: group });
+  try {
+    await postForm(app.port, "/people/kim/passkeys/delete", app.signIn("robin"), {});
+    // As when the provider still had them signed in.
+    const { status, cookie } = await signIn(app);
+    assert.equal(status, 200);
+    const kim = app.signIn("kim");
+    assert.ok(cookie);
+    const robin = await find("robin");
+    const factor = encodeURIComponent((await provider.details(robin)).factors![0]!.id);
+    const said = async () => (await request(app.port, { path: "/people/robin", headers: cookieFor(kim) })).body.replaceAll("\u00a0", " ");
+    for (const [path, fields] of [["disable", {}], ["delete", { confirm: "robin" }], [`factors/${factor}/delete`, {}], ["passkeys/delete", {}], ["edit", { displayname: "Robin", email: "", group: "household" }]] as const) {
+      await postForm(app.port, `/people/robin/${path}`, kim, { version: robin.version, ...fields });
+      assert.match(await said(), /Add a second factor of your own in Example ID first\./, path);
+    }
+    assert.deepEqual(await find("robin"), robin);
+    assert.equal((await provider.details(robin)).factors?.length, 2);
+    // Recovery codes run out, so they are not enough. A passkey is.
+    provider.enroll("kim", "Codes", "other");
+    await postForm(app.port, "/people/robin/disable", kim, { version: robin.version });
+    assert.equal((await find("robin")).disabled, false);
+    provider.enroll("kim", "Phone");
+    await postForm(app.port, "/people/robin/disable", kim, { version: robin.version });
+    assert.equal((await find("robin")).disabled, true);
+  } finally {
+    await app.close();
+  }
+});
+
+test("nor by a password or a restore, with Authelia", async () => {
+  const app = await startApp({ admins: new Admins({ group: "household" }) });
+  try {
+    const robin = app.signIn("robin");
+    const before = readFileSync(app.fixture.usersFile, "utf8");
+    const version = async () => (await app.users.read()).version;
+    await postForm(app.port, "/people/guest/enable", robin, { version: await version() });
+    const enabled = readFileSync(app.fixture.usersFile, "utf8");
+    assert.notEqual(enabled, before, "the rest goes on as ever");
+    const [backup] = (await request(app.port, { path: "/backups", headers: cookieFor(robin) })).body.match(/\/backups\/users-[^"]+/)!;
+    const password = "correct horse battery";
+    for (const [path, page] of [["/people/alex/password", "/people/alex"], ["/people/alex/temporary-password", "/people/alex"], [backup, "/backups"]] as const) {
+      await postForm(app.port, path, robin, { version: await version(), password, password2: password });
+      assert.match((await request(app.port, { path: page, headers: cookieFor(robin) })).body.replaceAll("\u00a0", " "), /Add a second factor of your own in Authelia first\./, path);
+    }
+    assert.equal(readFileSync(app.fixture.usersFile, "utf8"), enabled);
   } finally {
     await app.close();
   }

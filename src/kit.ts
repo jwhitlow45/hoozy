@@ -4,7 +4,7 @@ import type { Alerts } from "./alerts.ts";
 import type { AppList } from "./apps.ts";
 import type { AuditLog } from "./audit.ts";
 import type { EndDates } from "./end-dates.ts";
-import { LockoutError, mustKeep } from "./guard.ts";
+import { lasts, LockoutError, mustKeep } from "./guard.ts";
 import { HttpError, redirect } from "./http.ts";
 import type { Login } from "./oidc.ts";
 import { ConflictError, type Directory, NotFoundError, type Outcome, type Person, type Provider, ProviderError } from "./provider.ts";
@@ -158,6 +158,17 @@ export function createKit(deps: AppDeps) {
   }
 
   /**
+   * With no main admin to fall back on, whoever takes away another admin's
+   * way in must have one of their own that lasts, or nobody may be left with
+   * any. A session here doesn't prove it: the provider can still have them
+   * signed in from before their last second factor was removed.
+   */
+  async function needsOwnFactor(ctx: Ctx, others: Pick<Person, "username" | "groups">[]): Promise<void> {
+    if (admins.main !== undefined || !others.some((person) => person.username !== ctx.me.username && admins.includes(person))) return;
+    if (!(await provider.details(ctx.me)).factors?.some(lasts)) throw new LockoutError(`Add a second factor of your own in ${provider.name} first. Without one, there might be no admin left who can sign in.`);
+  }
+
+  /**
    * Ends someone's sessions here, apart from the one asking, after a change
    * to how they sign in. An admin whose last second factor is gone could
    * otherwise go on to remove everyone else's. And with Authelia, whose IDs
@@ -178,5 +189,5 @@ export function createKit(deps: AppDeps) {
     return ctx.form.get(name) ?? "";
   }
 
-  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, sessions, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, endSessions, field };
+  return { checksSecondFactor: deps.checksSecondFactor, provider, apps, audit, admins, endDates, alerts, sessions, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, namesOf, sentence, personIn, isMe, keepOne, attempt, needsOwnFactor, endSessions, field };
 }

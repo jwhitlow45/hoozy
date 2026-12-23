@@ -17,7 +17,7 @@ function sameList(a: string[], b: string[]): boolean {
 
 /** The people list, one person's page, and every change to one. */
 export function peopleRoutes(kit: Kit): Route[] {
-  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, sentence, personIn, isMe, keepOne, attempt, endSessions, field } = kit;
+  const { provider, apps: appList, admins, audit, endDates, site, now, log, frame, done, refuse, record, recordAdmin, recordApps, sentence, personIn, isMe, keepOne, attempt, needsOwnFactor, endSessions, field } = kit;
   const { routes, get, post } = router();
 
   function accessFrom(ctx: Ctx): views.AccessFormValues {
@@ -195,6 +195,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     }
     const edited = displayname.value !== person.displayname || email.value !== person.email || !sameList(appList.others(after), appList.others(person.groups));
     await attempt(ctx, personPath(person.username), async () => {
+      if (leavesAdmins(person, after, admins)) await needsOwnFactor(ctx, [person]);
       try {
         // The version is the provider's, and says nothing of the last day kept here.
         if (field(ctx, "had-until") !== (endDates.of(person.id) ?? "")) throw new ConflictError();
@@ -240,6 +241,7 @@ export function peopleRoutes(kit: Kit): Route[] {
         return;
       }
       await attempt(ctx, personPath(person.username), async () => {
+        await needsOwnFactor(ctx, [person]);
         await provider.setPassword(person, password.value, false, field(ctx, "version"));
         endSessions(ctx, person);
         await record(ctx, "set-password", person);
@@ -268,6 +270,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       const person = personIn(ctx.directory, raw);
       const password = temporaryPassword();
       await attempt(ctx, personPath(person.username), async () => {
+        await needsOwnFactor(ctx, [person]);
         await provider.setPassword(person, password, true, field(ctx, "version"));
         endSessions(ctx, person);
         await record(ctx, "temporary-password", person);
@@ -291,7 +294,10 @@ export function peopleRoutes(kit: Kit): Route[] {
     post(new RegExp(`^/people/([^/]+)/${disabled ? "disable" : "enable"}$`), async (ctx, [raw = ""]) => {
       const person = personIn(ctx.directory, raw);
       await attempt(ctx, personPath(person.username), async () => {
-        if (disabled) refuseLockout(person.username, ctx.me.username, admins, "disable");
+        if (disabled) {
+          refuseLockout(person.username, ctx.me.username, admins, "disable");
+          await needsOwnFactor(ctx, [person]);
+        }
         await provider.setDisabled(person, disabled, field(ctx, "version"));
         endSessions(ctx, person);
         await record(ctx, disabled ? "disable" : "enable", person);
@@ -330,6 +336,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     }
     await attempt(ctx, personPath(person.username), async () => {
       refuseLockout(person.username, ctx.me.username, admins, "delete");
+      await needsOwnFactor(ctx, [person]);
       const outcome = await provider.remove(person, field(ctx, "version"));
       endSessions(ctx, person);
       await record(ctx, "delete", person, outcome.detail);
@@ -374,6 +381,7 @@ export function peopleRoutes(kit: Kit): Route[] {
     const person = personIn(ctx.directory, raw);
     const id = factorId(rawId);
     await attempt(ctx, personPath(person.username), async () => {
+      await needsOwnFactor(ctx, [person]);
       const factor = await provider.removeFactor(person, id, keepOne(ctx, person));
       endSessions(ctx, person);
       await record(ctx, factor.kind === "totp" ? "delete-totp" : factor.kind === "passkey" ? "delete-passkey" : "delete-factor", person, factor.kind === "totp" ? undefined : factor.name);
@@ -402,6 +410,7 @@ export function peopleRoutes(kit: Kit): Route[] {
   post(/^\/people\/([^/]+)\/passkeys\/delete$/, async (ctx, [raw = ""]) => {
     const person = personIn(ctx.directory, raw);
     await attempt(ctx, personPath(person.username), async () => {
+      await needsOwnFactor(ctx, [person]);
       const count = await provider.removePasskeys(person, keepOne(ctx, person));
       endSessions(ctx, person);
       await record(ctx, "delete-passkeys", person, String(count));

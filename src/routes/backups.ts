@@ -13,7 +13,7 @@ const RECORDED_WITHIN_MS = 5_000;
 
 /** Going back to the accounts as they were, for a provider that keeps copies of them here. */
 export function backupRoutes(kit: Kit): Route[] {
-  const { provider, apps, admins, audit, endDates, sessions, log, now, frame, done, field, attempt, namesOf, recordAdmin } = kit;
+  const { provider, apps, admins, audit, endDates, sessions, log, now, frame, done, field, attempt, needsOwnFactor, namesOf, recordAdmin } = kit;
   const { routes, get, post } = router();
   const { backups } = provider;
   if (!backups) return routes;
@@ -43,6 +43,7 @@ export function backupRoutes(kit: Kit): Route[] {
     await attempt(ctx, "/backups", async () => {
       const { backup, contents } = await find(raw);
       refuseWithoutAdmins(contents.people, ctx.directory.people, ctx.me.username, admins);
+      await needsOwnFactor(ctx, ctx.directory.people);
       await backups.restore(backup.id, field(ctx, "version"));
       // Anyone's password may be another one now, or their account someone else's.
       sessions.destroyOthers(ctx.session);
