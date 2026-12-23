@@ -63,7 +63,7 @@ export function backupsPage(frame: Frame, backups: Backup[], before: ReadonlyMap
     head: html`${back("/log", "Changes")}
 <h1>Backups</h1>`,
     body: html`<section class="card">
-<p class="meta">${prose(`${APP_NAME} saves a copy of all accounts before each change, and keeps the latest 20.`)}</p>
+<p class="meta">${prose(`Restore all accounts to how they were before a change. ${APP_NAME} keeps the latest 20 backups.`)}</p>
 ${backups.length > 0 && html`<ul class="list">
 ${backups.map(
   (backup) => html`<li class="item">
@@ -86,16 +86,16 @@ export function restorePage(frame: Frame & { session: Session }, backup: Backup,
     body: html`<form class="card stack" method="post" action="${backupPath(backup.id)}">
 ${csrfField(frame.session)}
 <input type="hidden" name="version" value="${version}">
-<p>${changes.length === 0 ? prose("Nothing would change. The accounts already match this backup.") : html`This puts the accounts back to how they were ${time(backup.time, now, { style: "at" })}:`}</p>
+<p>${changes.length === 0 ? prose("Nothing will change. The accounts already match this backup.") : html`These accounts will go back to how they were ${time(backup.time, now, { style: "at" })}:`}</p>
 ${changes.length > 0 && html`<ul class="list">
 ${changes.map((change) => html`<li class="item"><span class="item-text">
 <span class="item-title">${change.name}</span>
 ${dots(change.facts)}
 </span></li>`)}
 </ul>
-${ownPassword && html`<p>${prose("Your own password goes back to an earlier one. Make sure you still know it.")}</p>`}
+${ownPassword && html`<p>${prose("Your own password will go back to an earlier one. Make sure you still know it.")}</p>`}
 ${changes.some((change) => change.opens) && html`<p>${prose("Backups don’t include last days, so anyone who comes back or is enabled again won’t have one.")}</p>`}
-<p class="meta">${prose(`${leaves} ${changes.some((change) => change.returns) ? `${missing} ` : ""}The accounts as they are now are backed up first.`)}</p>`}
+<p class="meta">${prose(`${leaves} ${changes.some((change) => change.returns) ? `${missing} ` : ""}The current accounts will be backed up first.`)}</p>`}
 <div class="actions">${changes.length > 0 && html`<button class="button danger confirm">Restore</button>`}<a class="button quiet" href="/backups">${changes.length > 0 ? "Cancel" : "Back"}</a></div>
 </form>`,
   });

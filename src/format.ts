@@ -10,6 +10,8 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
 const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+/** With no break before AM or PM. */
+const clockTime = (date: Date) => clock.format(date).replace(/\s/, "\u00a0");
 const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const monthDayYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const full = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeStyle: "long" });
@@ -30,12 +32,12 @@ export function ago(date: Date, now: Date): string {
 
 /** A time stated plainly, with the date only when it is not today. */
 export function at(date: Date, now: Date): string {
-  if (sameDay(date, now)) return `today at ${clock.format(date)}`;
+  if (sameDay(date, now)) return `today at ${clockTime(date)}`;
   const yesterday = new Date(now.getTime() - 24 * HOUR);
-  if (sameDay(date, yesterday)) return `yesterday at ${clock.format(date)}`;
+  if (sameDay(date, yesterday)) return `yesterday at ${clockTime(date)}`;
   const tomorrow = new Date(now.getTime() + 24 * HOUR);
-  if (sameDay(date, tomorrow)) return `tomorrow at ${clock.format(date)}`;
-  if (dayKey.format(date).slice(0, 4) === dayKey.format(now).slice(0, 4)) return `${monthDay.format(date)} at ${clock.format(date)}`;
+  if (sameDay(date, tomorrow)) return `tomorrow at ${clockTime(date)}`;
+  if (dayKey.format(date).slice(0, 4) === dayKey.format(now).slice(0, 4)) return `${monthDay.format(date)} at ${clockTime(date)}`;
   return monthDayYear.format(date);
 }
 
@@ -54,7 +56,7 @@ export function day(value: string, now: Date): string {
 
 /** A time that must still read right much later, as in the log. */
 export function stamp(date: Date): string {
-  return `${monthDayYear.format(date)} at ${clock.format(date)}`;
+  return `${monthDayYear.format(date)} at ${clockTime(date)}`;
 }
 
 /** The whole date and time, for a hover title. */

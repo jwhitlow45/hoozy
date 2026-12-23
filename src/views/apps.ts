@@ -53,11 +53,11 @@ ${has.map((person) => html`<input type="hidden" name="had" value="${person.usern
 <legend><h2>Who can log in</h2></legend>
 ${people.map(
   (person) => html`<label class="choice"><input type="checkbox" name="person" value="${person.username}"${has.includes(person) && html` checked`}><span class="choice-text">
-<span class="name">${person.displayname}</span> <span class="meta">(${token(person.username)})</span>${badges(site, person, me)}
+<span><span class="name">${person.displayname}</span> <span class="meta">(${token(person.username)})</span></span>${badges(site, person, me)}
 </span></label>`,
 )}
 </fieldset>
-<p class="help">${prose(app.everyRequest ? "Removing someone takes effect immediately." : "Removing someone stops new logins. If they’re already logged in, end their session in the app too.")}</p>
+<p class="help">${prose(app.everyRequest ? "Removing someone takes effect immediately." : "Removing someone stops new logins. To log them out now, end their session in the app.")}</p>
 <div class="actions"><button class="button primary">Save</button><a class="button quiet" href="/apps">Cancel</a></div>
 </form>`,
   });

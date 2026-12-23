@@ -50,7 +50,7 @@ ${data.found.length > 0
   ? html`<ul class="card rows">
 ${data.found.map((person) => personRow(site, person, overview, data.endDates.of(person.id), data.me, now))}
 </ul>`
-  : html`<p class="card meta">${prose("No matches. You can search by name, username, email, group or app.")}</p>`}
+  : html`<p class="card meta">${prose("No matches. Search by name, username, email, group or app.")}</p>`}
 </section>`;
   // Only what was searched for, and the way back to the rest.
   if (data.query !== "") return layout(frame, list);
@@ -114,8 +114,8 @@ ${chips("Groups", groupChips(site, person.groups))}
 function codeCard(site: Site, code: Code | null, now: Date): Html {
   return html`<section class="card" aria-labelledby="code">
 <h2 id="code">One\u2011time code</h2>
-<p class="meta">${prose(`${site.name} asks for this code before someone adds or removes a passkey or authenticator app.`)}</p>
-${code === null ? html`<p>None waiting.</p>` : sentCode(code, now)}
+<p class="meta">${prose(code === null ? "When someone adds or removes a passkey or authenticator app, their code shows here." : `Enter this code in ${site.name} to add or remove a passkey or authenticator app.`)}</p>
+${code === null ? html`<p>No code waiting.</p>` : sentCode(code, now)}
 </section>`;
 }
 
@@ -200,7 +200,7 @@ ${details.signIns && signInsCard(person, details.signIns, now)}
 <h2 id="account">Account</h2>
 ${kept
   ? html`<p class="meta">${prose(`This is ${self ? "your" : "the main admin’s"} account, so it can’t be disabled or deleted here.`)}</p>`
-  : html`<p class="meta">${prose(person.disabled ? "This account is disabled, so they can’t sign in." : "Disabling the account stops them signing in until you enable it again.")}</p>
+  : html`<p class="meta">${prose(`${person.disabled ? "Enable the account to allow sign\u2011in again" : "Disable the account to block sign\u2011in until you enable it again"}${details.writable ? ", or delete it for good" : ""}.`)}</p>
 <div class="actions">
 <form method="post" action="${personPath(person.username, person.disabled ? "/enable" : "/disable")}">${csrfField(session)}<input type="hidden" name="version" value="${person.version}"><button class="button small">${person.disabled ? "Enable" : "Disable"}</button></form>
 ${details.writable && html`<a class="button small danger" href="${personPath(person.username, "/delete")}">${MARKS.trash}Delete person</a>`}
@@ -213,10 +213,10 @@ ${details.writable && html`<a class="button small danger" href="${personPath(per
 function passwordCard(person: Person, self: boolean): Html {
   return html`<section class="card" aria-labelledby="password">
 <h2 id="password">Password</h2>
-<p class="meta">${prose(`Choose a new one, or make a temporary one${self ? "" : " to give them"}. Either one replaces ${self ? "your" : "their"} current password.`)}</p>
+<p class="meta">${prose(`Set a new password or generate a temporary one. ${self ? "Your" : "Their"} current password will stop working.`)}</p>
 <div class="actions">
 <a class="button small" href="${personPath(person.username, "/password")}">Set password</a>
-<a class="button small" href="${personPath(person.username, "/temporary-password")}">Make temporary password</a>
+<a class="button small" href="${personPath(person.username, "/temporary-password")}">Generate temporary password</a>
 </div>
 </section>`;
 }
@@ -224,9 +224,9 @@ function passwordCard(person: Person, self: boolean): Html {
 function linkCard(site: Site, person: Person, self: boolean, session: Session): Html {
   return html`<section class="card" aria-labelledby="link">
 <h2 id="link">Sign\u2011in link</h2>
-<p class="meta">${prose(`${site.name} doesn’t use passwords. A link signs ${self ? "you" : "them"} in once, so ${self ? "you" : "they"} can add a passkey on a new device.`)}</p>
+<p class="meta">${prose(`Generate a one\u2011time link to sign ${self ? "in" : "them in"} and add a passkey. ${site.name} doesn’t use passwords.`)}</p>
 <div class="actions">
-<form method="post" action="${personPath(person.username, "/sign-in-link")}">${csrfField(session)}<button class="button small">Make sign\u2011in link</button></form>
+<form method="post" action="${personPath(person.username, "/sign-in-link")}">${csrfField(session)}<button class="button small">Generate sign\u2011in link</button></form>
 </div>
 </section>`;
 }
@@ -310,11 +310,11 @@ export interface AccessFormValues {
 
 /** How soon taking an app away takes effect, which differs by how the app asks the provider. */
 function appsHelp({ name, apps }: Site): string {
-  const open = `The apps they can log in to through ${name}.`;
+  const open = `Choose the apps they can log in to through ${name}.`;
   const later = apps.all.filter((app) => !app.everyRequest).map((app) => app.name);
   if (later.length === 0) return `${open} Removing one takes effect immediately.`;
-  if (later.length === apps.all.length) return `${open} Removing one stops new logins. If they’re already logged in, end their session in the app too.`;
-  return `${open} Removing one takes effect immediately, except for ${listed(later)}, where you also have to end their session.`;
+  if (later.length === apps.all.length) return `${open} Removing one stops new logins. To log them out now, end their session in the app.`;
+  return `${open} Removing one takes effect immediately. For ${listed(later)}, also end their session in the app.`;
 }
 
 function accessFields(site: Site, values: AccessFormValues, groupsInUse: string[], errors: FieldErrors): Html {
@@ -339,7 +339,7 @@ ${site.apps.all.length > 0 && picker({
 }
 
 function lastDayField(value: string, errors: FieldErrors): Html {
-  return field({ name: "until", label: "Last day", type: "date", value, help: "Optional. Their account is disabled after this day.", error: errors.until });
+  return field({ name: "until", label: "Last day", type: "date", value, help: "Optional. Their account will be disabled after this day.", error: errors.until });
 }
 
 export interface PersonFormValues extends AccessFormValues {
@@ -366,8 +366,8 @@ ${accessFields(site, values, groupsInUse, errors)}
 ${lastDayField(values.until, errors)}
 ${site.features.credential === "password" && html`<fieldset class="choices">
 <legend>Password</legend>
-<label class="choice"><input type="radio" name="mode" value="temporary" id="mode-temporary"${values.mode === "temporary" && html` checked`}> Make a temporary password</label>
-<label class="choice"><input type="radio" name="mode" value="typed" id="mode-typed"${values.mode === "typed" && html` checked`}> Choose a password</label>
+<label class="choice"><input type="radio" name="mode" value="temporary" id="mode-temporary"${values.mode === "temporary" && html` checked`}> Generate a temporary password</label>
+<label class="choice"><input type="radio" name="mode" value="typed" id="mode-typed"${values.mode === "typed" && html` checked`}> Set a password</label>
 <div class="typed stack">
 ${passwordFields(errors)}
 </div>
@@ -416,7 +416,7 @@ ${formError(errors)}
 <form class="card stack" method="post" action="${personPath(person.username, "/password")}">
 ${csrfField(frame.session)}
 <input type="hidden" name="version" value="${version}">
-<p class="meta">${prose(`This replaces ${self ? "your" : `${person.displayname}’s`} current password.`)}</p>
+<p class="meta">${prose(`Set a new password${self ? "" : ` for ${person.displayname}`}. ${self ? "Your" : "Their"} current password will stop working.`)}</p>
 ${passwordFields(errors)}
 <div class="actions"><button class="button primary">Set password</button><a class="button quiet" href="${personPath(person.username)}">Cancel</a></div>
 </form>`,
@@ -430,7 +430,7 @@ export function temporaryPasswordPage(frame: Frame, site: Site, person: Pick<Per
 <section class="card">
 <p>${added ? "Their temporary password:" : `For ${person.displayname}:`}</p>
 ${copyable(html`<p class="code secret">${password}</p>`)}
-<p class="meta">${prose(`You won’t see it again, so copy it now.${site.features.temporaryExpires ? " They choose their own when they sign in with it." : ""}`)}</p>
+<p class="meta">${prose(`Copy it now. You won’t see it again.${site.features.temporaryExpires ? " They choose their own when they sign in with it." : ""}`)}</p>
 <div class="actions"><a class="button primary" href="${personPath(person.username)}">Done</a></div>
 </section>`,
   );
@@ -443,7 +443,7 @@ export function linkPage(frame: Frame, person: Pick<Person, "username" | "displa
 <section class="card">
 <p>For ${person.displayname}:</p>
 ${copyable(html`<p class="code secret link">${link.url}</p>`)}
-<p class="meta">${prose("You won’t see it again, so copy it now. Anyone with this link can sign in as them, so send it privately.")}${link.expires && html` It works until ${time(link.expires, now, { style: "at" })}.`}</p>
+<p class="meta">${prose("Copy it now. You won’t see it again. Anyone with this link can sign in as them, so send it privately.")}${link.expires && html` It works until ${time(link.expires, now, { style: "at" })}.`}</p>
 <div class="actions"><a class="button primary" href="${personPath(person.username)}">Done</a></div>
 </section>`,
   );

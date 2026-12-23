@@ -29,7 +29,7 @@ test("with links in place of passwords, no page offers a password and no route t
       assert.doesNotMatch(page.body, /type="password"|Set password|temporary password|Authelia|>Apps</i, path);
     }
     const person = await request(own.port, { path: "/people/robin", headers: cookieFor(session) });
-    assert.match(person.body, /Example ID doesn’t use passwords\./);
+    assert.match(person.body, /Example ID doesn’t use\spasswords\./);
     assert.doesNotMatch(person.body, /id="sign-ins"/, "no history is not the same as an empty one");
     const home = await request(own.port, { path: "/", headers: cookieFor(session) });
     assert.doesNotMatch(home.body, /Never signed in/, "nor said to be never");

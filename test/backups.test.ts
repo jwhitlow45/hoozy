@@ -34,7 +34,7 @@ test("a backup shows what would change, and restoring it puts the file back word
     for (const fact of ["Goes back to an earlier password", "Name goes back to Robin", "Email is removed", "Gets apps Home Assistant, Nextcloud and Sonarr", "Loses app Radarr", "Gets group household"]) assert.ok(people[0]![1]!.includes(fact), fact);
     assert.match(people[1]![1]!, /Comes back, disabled/);
     assert.match(people[2]![1]!, /Is deleted/);
-    assert.match(preview, /Anyone who comes back has no second factor/);
+    assert.match(preview, /Anyone who comes back will have no second factor/);
     assert.doesNotMatch(preview, /argon2/);
 
     const restored = await postForm(own.port, `/backups/${first}`, session, { version: await version(own) });
@@ -45,7 +45,7 @@ test("a backup shows what would change, and restoring it puts the file back word
     const [entry] = await own.audit.recent(1);
     assert.deepEqual([entry?.action, entry?.actor, entry?.target], ["restore", "alex", first]);
     assert.match(await page(own, "/log"), /Restored the accounts from [A-Z][a-z]{2} \d+, \d{4} at /);
-    assert.match(await page(own, `/backups/${first}`), /Nothing would change/);
+    assert.match(await page(own, `/backups/${first}`), /Nothing will change/);
   } finally {
     await own.close();
   }
@@ -132,7 +132,7 @@ test("a restore says who comes back without a last day, and that your own passwo
     const session = own.signIn();
     const newest = async () => /href="\/backups\/([^"]+)"/.exec(await page(own, "/backups"))![1]!;
     const words = async (backup: string) => (await page(own, `/backups/${backup}`)).replaceAll("\u00a0", " ");
-    const [noDay, password] = [/anyone who comes back or is enabled again won’t have one/, /Your own password goes back to an earlier one/];
+    const [noDay, password] = [/anyone who comes back or is enabled again won’t have one/, /Your own password will go back to an earlier one/];
 
     await own.endDates.set("robin", "2020-01-01");
     await own.tick();

@@ -40,7 +40,7 @@ export function logPage(frame: Frame, entries: AuditEntry[], names: ReadonlyMap<
 </div>` : html`<h1>Changes</h1>`}
 <section class="card">
 ${shown.length === 0 ? html`<p class="meta">Nothing yet.</p>` : html`<ul class="list">${shown.map((entry) => entryRow(entry, names, now))}</ul>`}
-${entries.length > LOG_SHOWN && html`<p class="meta">${prose(`These are the latest ${LOG_SHOWN}.`)}</p>`}
+${entries.length > LOG_SHOWN && html`<p class="meta">${prose(`Showing the latest ${LOG_SHOWN}.`)}</p>`}
 </section>`,
   );
 }

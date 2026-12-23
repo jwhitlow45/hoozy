@@ -619,8 +619,11 @@ function measure(): Measured {
     }
   }
   for (const name of document.querySelectorAll(".row-name, .item-title, .choice-text")) {
-    const parts = texts(name);
-    for (const part of parts.slice(1)) if (part.rects[0]!.top < parts[0]!.rects[0]!.bottom) on("baseline: name and badge", baseline(part), baseline(parts[0]!), name);
+    const badges = name.querySelector(".badges");
+    const line = texts(name)[0]!.rects[0]!;
+    if (!badges || box(badges).top >= line.bottom) continue;
+    for (const badge of badges.children) on("centred: badge", centre(box(badge)), (line.top + line.bottom) / 2, badge);
+    on("right line: badge", box(badges).right, box(name).right, badges);
   }
 
   // ------------------------------------------------------------ general
@@ -695,7 +698,7 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   await go("/people/alex", "03-person-admin");
   await go("/people/guest", "04-person-disabled");
   await go("/add", "05-add");
-  await page.getByLabel("Choose a password").check();
+  await page.getByLabel("Set a password").check();
   await shoot(page, variant, "05b-add-typed", report);
   // Values the browser's own checks let through, so the server's messages show.
   await page.getByLabel("Username").fill("Bad Name");
@@ -721,9 +724,9 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   await shoot(page, variant, "08-person-saved", report);
   await go("/people/robin/password", "09-password");
   await page.goto(`${origin}/people/robin`);
-  await page.getByRole("link", { name: "Make temporary password" }).click();
+  await page.getByRole("link", { name: "Generate temporary password" }).click();
   await shoot(page, variant, "09b-confirm-temporary-password", report);
-  await page.getByRole("button", { name: "Make temporary password" }).click();
+  await page.getByRole("button", { name: "Generate temporary password" }).click();
   await shoot(page, variant, "10-temporary-password", report);
   await go(`/people/${LONG}/delete`, "11-confirm-delete-person");
   await page.goto(`${origin}/people/${LONG}`);
@@ -771,7 +774,7 @@ async function walkLinks(browser: Browser, variant: Variant, origin: string, rep
   await shoot(page, variant, "22-links-add", report);
   await page.getByRole("button", { name: "Add person" }).click();
   await shoot(page, variant, "23-links-added", report);
-  await page.getByRole("button", { name: "Make sign\u2011in link" }).click();
+  await page.getByRole("button", { name: "Generate sign\u2011in link" }).click();
   await shoot(page, variant, "24-link", report);
   await context.close();
 }

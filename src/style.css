@@ -753,6 +753,32 @@ summary {
 }
 
 /*
+ * A name with its badges at the far end, centered on the name's first line.
+ * They go below only where very large text leaves the name too little room.
+ */
+.row-name,
+.choice-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  column-gap: var(--space-3);
+}
+
+.row-name > .name,
+.choice-text > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.badges {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  height: 1lh;
+}
+
+/*
  * A one-time code or a temporary password: big, monospaced, and selected
  * whole by one tap. A password too long for one line splits into even
  * halves at its dashes, which is easier to read out than a short last line.
@@ -1103,6 +1129,7 @@ legend:has(> h2) {
 
 /* Someone to tick: their name, their username in parentheses, and what sets them apart. */
 .choice-text {
+  flex: 1;
   min-width: 0;
 }
 

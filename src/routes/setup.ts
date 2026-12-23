@@ -92,7 +92,7 @@ export function setupRoutes(kit: Kit): Route[] {
     return [
       { state: "good", title: `${plural(apps.all.length, "app")} listed` },
       ...(unused.length > 0 ? [{ state: "note", title: `Nobody can log in to ${named(unused.map((app) => app.name), "apps")}`, help: "Choose who can on the Apps page." } as const] : []),
-      ...(left.length > 0 ? [{ state: "note", title: `${named(left, "groups")} ${left.length === 1 ? "doesn’t" : "don’t"} match any listed app`, help: "Add the app to the apps file, or take people out of the group." } as const] : []),
+      ...(left.length > 0 ? [{ state: "note", title: `${named(left, "groups")} ${left.length === 1 ? "doesn’t" : "don’t"} match any listed app`, help: "Add the app to the apps file, or remove people from the group." } as const] : []),
     ];
   }
 
@@ -101,7 +101,7 @@ export function setupRoutes(kit: Kit): Route[] {
     return [
       ctx.req.headers["x-forwarded-for"]
         ? { state: "good", title: "The log shows where changes come from" }
-        : { state: "fix", title: "The log can’t show where changes come from", help: "Have the reverse proxy set X-Forwarded-For to the visitor’s address." },
+        : { state: "fix", title: "The log can’t show where changes come from", help: "Set X-Forwarded-For to the visitor’s address in your reverse proxy." },
       /^(Etc\/)?(UTC|GMT)$/.test(zone) ? { state: "note", title: "Times are in UTC", help: "Set TZ to your time zone, such as Europe/Paris. Last days end by it too." } : { state: "good", title: `Times are in ${zone.replaceAll("_", " ")}` },
       ...(alerts ? [] : [{ state: "note", title: "Alerts are off", help: "Set ALERTS_URL_FILE to hear about each change on Slack or ntfy." } as const]),
       ...(alerts?.last?.problem ? [{ state: "fix", title: "Alerts aren’t getting through", help: `The last one failed: ${alerts.service} says ${alerts.last.problem}. Check the address in ALERTS_URL_FILE.` } as const] : []),

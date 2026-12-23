@@ -209,7 +209,7 @@ export function problemNotice(problem: string | undefined): Part {
 /** What sets someone apart, after their name. */
 export function badges({ admins }: Site, person: Person, me: string): Html {
   const role = person.username === me ? "You" : admins.includes(person) && "Admin";
-  return html`${role && html` <span class="badge">${role}</span>`}${person.disabled && html` <span class="badge warn">Disabled</span>`}`;
+  return html`${(role || person.disabled) && html` <span class="badges">${role && html`<span class="badge">${role}</span>`}${person.disabled && html`<span class="badge warn">Disabled</span>`}</span>`}`;
 }
 
 /** Someone named in a change or a ban: by display name while they have one, or as recorded with the change. */

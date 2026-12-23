@@ -90,7 +90,7 @@ test("a test alert says how it went", async () => {
   try {
     const session = own.signIn();
     const show = async () => (await request(own.port, { path: "/setup", headers: cookieFor(session) })).body.replaceAll("\u00a0", " ");
-    assert.match(await show(), /ntfy gets a message for each change/);
+    assert.match(await show(), /Send a test to check that alerts reach ntfy\./);
     assert.equal((await postForm(own.port, "/setup/test-alert", session, {})).headers.location, "/setup");
     const good = await show();
     assert.match(good, /Sent a test to ntfy\./);

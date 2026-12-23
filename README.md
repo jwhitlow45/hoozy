@@ -15,7 +15,7 @@ It works with [Authelia](docs/authelia.md), [authentik](docs/authentik.md), [Key
 - **People:** find, add, edit, disable and delete them, and put them in groups.
 - **Apps:** see who can log in to each one, and change it from the app's page or the person's.
 - **Last days:** give a guest an account that disables itself.
-- **Getting in:** set a password or make a temporary one that is shown once. With Pocket ID, make a one-time sign-in link.
+- **Getting in:** set a password or generate a temporary one that is shown once. With Pocket ID, generate a one-time sign-in link.
 - **Second factors:** see and remove passkeys and authenticator apps, for a lost phone.
 - **Trouble:** every sign-in and failure, and bans you can lift.
 - **Changes:** a log of everything done here, and alerts for it on Slack or ntfy.

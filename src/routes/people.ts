@@ -254,11 +254,11 @@ export function peopleRoutes(kit: Kit): Route[] {
       sendHtml(
         ctx.res,
         200,
-        confirmPage(frame(ctx, "Make temporary password"), {
-          title: "Make a temporary password?",
-          message: `This replaces ${isMe(ctx, person) ? "your" : "their"} current password. You’ll see the new one only once.`,
+        confirmPage(frame(ctx, "Generate temporary password"), {
+          title: "Generate a temporary password?",
+          message: `${isMe(ctx, person) ? "Your" : "Their"} current password will stop working. You’ll see the new one only once.`,
           action: personPath(person.username, "/temporary-password"),
-          button: "Make temporary password",
+          button: "Generate temporary password",
           gentle: true,
           backHref: personPath(person.username),
           backLabel: person.displayname,
@@ -310,7 +310,7 @@ export function peopleRoutes(kit: Kit): Route[] {
   function deleteConfirm(person: Person, version: string, error?: string): Confirm {
     return {
       title: "Delete this person?",
-      message: `This deletes their account and second factors, and can’t be undone. ${provider.features.deleteWarning}`,
+      message: `Their account and second factors will be deleted. This can’t be undone. ${provider.features.deleteWarning}`,
       action: personPath(person.username, "/delete"),
       button: "Delete person",
       backHref: personPath(person.username),
@@ -369,7 +369,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       200,
       confirmPage(frame(ctx, `Remove ${what}`), {
         title: `Remove ${what}?`,
-        message: factor.kind === "totp" ? `${isMe(ctx, person) ? "Your" : "Their"} authenticator app codes stop working. This can’t be undone.` : `“${factor.name}” stops working. This can’t be undone.`,
+        message: factor.kind === "totp" ? `${isMe(ctx, person) ? "Your" : "Their"} authenticator app codes will stop working. This can’t be undone.` : `“${factor.name}” will stop working. This can’t be undone.`,
         action: personPath(person.username, `/factors/${encodeURIComponent(factor.id)}/delete`),
         button: `Remove ${what}`,
         backHref: personPath(person.username),
@@ -399,7 +399,7 @@ export function peopleRoutes(kit: Kit): Route[] {
       200,
       confirmPage(frame(ctx, "Remove all passkeys"), {
         title: "Remove all passkeys?",
-        message: `All ${count} of ${isMe(ctx, person) ? "your" : "their"} passkeys stop working. This can’t be undone.`,
+        message: `All ${count} of ${isMe(ctx, person) ? "your" : "their"} passkeys will stop working. This can’t be undone.`,
         action: personPath(person.username, "/passkeys/delete"),
         button: "Remove all passkeys",
         backHref: personPath(person.username),

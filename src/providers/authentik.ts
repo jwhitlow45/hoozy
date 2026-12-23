@@ -86,7 +86,7 @@ export class Authentik implements Provider {
     credential: "password",
     temporaryExpires: false,
     asksForFactor: false,
-    deleteWarning: "If you add this username again later, apps that go by authentik’s ID will treat them as a new person. To keep their app accounts, disable this person instead.",
+    deleteWarning: "If you add this username again later, some apps will treat them as a new person. To keep their app accounts, disable this person instead.",
   };
   readonly #api: Api;
   readonly #log: (message: string) => void;

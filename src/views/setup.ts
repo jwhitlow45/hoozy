@@ -38,7 +38,7 @@ function whole(text: string): Html {
 function alertsCard({ service, last }: Pick<Alerts, "service" | "last">, session: Session, now: Date): Html {
   return html`<section class="card" aria-labelledby="alerts">
 <h2 id="alerts">Alerts</h2>
-<p class="meta">${prose(`${service} gets a message for each change, admin sign\u2011in and ban.`)}</p>
+<p class="meta">${prose(`Send a test to check that alerts reach ${service}. Each change, admin sign\u2011in and ban sends one.`)}</p>
 ${last && !last.problem && html`<p>Last sent ${time(last.time, now)}.</p>`}
 <form class="actions" method="post" action="/setup/test-alert">${csrfField(session)}<button class="button small">Send a test</button></form>
 </section>`;

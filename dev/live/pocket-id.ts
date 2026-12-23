@@ -313,7 +313,7 @@ try {
 
   step("a link made on the page");
   await mine.page.goto(`${app}/people/guest`);
-  await mine.page.getByRole("button", { name: "Make sign\u2011in link" }).click();
+  await mine.page.getByRole("button", { name: "Generate sign\u2011in link" }).click();
   const shown = (await mine.page.locator(".link").textContent()) ?? "";
   assert.ok(shown.startsWith(`${issuer}/lc/`));
 
