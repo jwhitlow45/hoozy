@@ -2,18 +2,18 @@
 
 # Hoozy
 
-A small admin page for the people on your self-hosted single sign-on: who they are, what they can open, and how they get in. Made for a household or a small group, and for a phone first.
+A small admin page for the people on your self-hosted single sign-on: who they are, what they can log in to, and how they get in. Made for a household or a small group, and for a phone first.
 
 It works with [Authelia](docs/authelia.md), [authentik](docs/authentik.md), [Keycloak](docs/keycloak.md) and [Pocket ID](docs/pocket-id.md).
 
 <p>
   <img src="docs/people.png" width="260" alt="The people list on a phone, each with their second factors, last sign-in, apps and groups">
   <img src="docs/person.png" width="260" alt="One person's page in dark mode, with their details, groups and apps">
-  <img src="docs/apps.png" width="260" alt="One app's page, with a tick for each person who can open it">
+  <img src="docs/apps.png" width="260" alt="One app's page, with a tick for each person who can log in">
 </p>
 
 - **People:** find, add, edit, disable and delete them, and put them in groups.
-- **Apps:** see who can open each one, and change it from the app's page or the person's.
+- **Apps:** see who can log in to each one, and change it from the app's page or the person's.
 - **Last days:** give a guest an account that disables itself.
 - **Getting in:** set a password or make a temporary one that is shown once. With Pocket ID, make a one-time sign-in link.
 - **Second factors:** see and remove passkeys and authenticator apps, for a lost phone.
@@ -88,7 +88,7 @@ apps:
 | `id` | Lowercase letters, digits and dashes. Made from the name when left out. |
 | `group` | The group that opens the app. `app-<id>` when left out. Use a group you already have by naming it here. |
 | `icon` | One of `app`, `books`, `car`, `cloud`, `download`, `film`, `house`, `key`, `music`, `people`, `person`, `picture`, `play`, `radio`, `search`, `shield`, `speech`, `tv`. |
-| `checked` | `every-request` for an app behind forward auth, which asks the provider each time, so taking it away works at once. `sign-in`, the default, for one that asks only when someone signs in. |
+| `checked` | `every-request` for an app behind forward auth, which asks the provider each time, so taking it away takes effect immediately. `sign-in`, the default, for one that asks only when someone signs in. |
 
 **Listing an app here does not protect it.** Until your provider has the rule, ticking the app changes nothing.
 

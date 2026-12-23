@@ -34,7 +34,7 @@ test("the people page shows what was searched for, and the way back", async () =
     assert.match(one.body, /<input name="q" type="search" value="robin"/);
     assert.match(one.body, /href="\/">Clear</);
     const none = await request(own.port, { path: `/?q=${encodeURIComponent('"><b>nobody')}`, headers });
-    assert.match(none.body, /Nobody matches\./);
+    assert.match(none.body, /No matches\./);
     assert.match(none.body, /value="&quot;&gt;&lt;b&gt;nobody"/);
   } finally {
     await own.close();

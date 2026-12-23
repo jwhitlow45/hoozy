@@ -75,7 +75,7 @@ export class Keycloak implements Provider {
     credential: "password",
     temporaryExpires: true,
     asksForFactor: false,
-    deleteWarning: "Apps know people by their Keycloak ID, so anyone added later with this username is someone new to them. To keep their app accounts, disable this person instead.",
+    deleteWarning: "If you add this username again later, apps will treat them as a new person. To keep their app accounts, disable this person instead.",
   };
   readonly #settings: KeycloakSettings;
   readonly #tokens: Api;

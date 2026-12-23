@@ -30,7 +30,7 @@ test("someone's whole sign-in history is a page at a time, newest first", async 
     assert.match(last.body, /href="\/people\/guest\/sign-ins\?page=2">Newer</);
     assert.match((await read("/people/guest/sign-ins?page=2")).body, /href="\/people\/guest\/sign-ins">Newer</);
     assert.doesNotMatch(last.body, />Older</);
-    assert.match((await read("/people/guest/sign-ins?page=9")).body, /There are no older ones\./);
+    assert.match((await read("/people/guest/sign-ins?page=9")).body, /There are no older sign\u2011ins\./);
     for (const page of ["0", "-1", "1.5", "01", "99999", "1%20OR%201", ""]) assert.equal((await read(`/people/guest/sign-ins?page=${page}`)).status, 404, page);
     assert.equal((await read("/people/nobody/sign-ins")).status, 404);
   } finally {
@@ -43,7 +43,7 @@ test("a provider without a history says so", async () => {
   try {
     const { status, body } = await request(own.port, { path: "/people/robin/sign-ins", headers: cookieFor(own.signIn()) });
     assert.equal(status, 200);
-    assert.match(body, /Example ID has no sign\u2011ins this page can read right\snow\./);
+    assert.match(body, /Example ID’s sign\u2011ins can’t be read right\snow\./);
   } finally {
     await own.close();
   }

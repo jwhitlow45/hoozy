@@ -5,7 +5,7 @@ import { type Person, ProviderError } from "../provider.ts";
 import { appPage, appPath, appsPage } from "../views/apps.ts";
 import { listed } from "../views/page.ts";
 
-/** Who can open each app, from the app's side. The same access is on each person's own page. */
+/** Who can log in to each app, from the app's side. The same access is on each person's own page. */
 export function appRoutes(kit: Kit): Route[] {
   const { provider, apps, site, log, frame, done, refuse, recordApps, attempt } = kit;
   const { routes, get, post } = router();

@@ -69,7 +69,7 @@ test("an account is disabled once its last day is over, and only then", async ()
     assert.equal(own.endDates.of("robin"), undefined);
     const [entry] = await own.audit.recent(1);
     assert.deepEqual([entry?.actor, entry?.action, entry?.target], ["", "ended", "robin"]);
-    assert.match((await request(own.port, { path: "/log", headers: cookieFor(own.signIn()) })).body, /Disabled Robin, whose last day is over[\s\S]*?Automatic/);
+    assert.match((await request(own.port, { path: "/log", headers: cookieFor(own.signIn()) })).body, /Disabled Robin after their last day[\s\S]*?Automatic/);
     // Enabled again, they stay enabled.
     await postForm(own.port, "/people/robin/enable", own.signIn(), { version: (await own.users.read()).version });
     await own.tick();

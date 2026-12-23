@@ -695,7 +695,7 @@ async function walk(browser: Browser, variant: Variant, origin: string, report: 
   await go("/people/alex", "03-person-admin");
   await go("/people/guest", "04-person-disabled");
   await go("/add", "05-add");
-  await page.getByLabel("Type one").check();
+  await page.getByLabel("Choose a password").check();
   await shoot(page, variant, "05b-add-typed", report);
   // Values the browser's own checks let through, so the server's messages show.
   await page.getByLabel("Username").fill("Bad Name");

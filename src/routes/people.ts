@@ -256,9 +256,10 @@ export function peopleRoutes(kit: Kit): Route[] {
         200,
         confirmPage(frame(ctx, "Make temporary password"), {
           title: "Make a temporary password?",
-          message: `${isMe(ctx, person) ? "Your" : "Their"} current password stops working. The new one is shown once, for you to pass on.`,
+          message: `This replaces ${isMe(ctx, person) ? "your" : "their"} current password. You’ll see the new one only once.`,
           action: personPath(person.username, "/temporary-password"),
           button: "Make temporary password",
+          gentle: true,
           backHref: personPath(person.username),
           backLabel: person.displayname,
           version: person.version,
@@ -309,7 +310,7 @@ export function peopleRoutes(kit: Kit): Route[] {
   function deleteConfirm(person: Person, version: string, error?: string): Confirm {
     return {
       title: "Delete this person?",
-      message: `Their account and second factors are deleted. ${provider.features.deleteWarning} This can’t be undone.`,
+      message: `This deletes their account and second factors, and can’t be undone. ${provider.features.deleteWarning}`,
       action: personPath(person.username, "/delete"),
       button: "Delete person",
       backHref: personPath(person.username),

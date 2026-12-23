@@ -294,6 +294,8 @@ export interface Confirm {
   button: string;
   backHref: string;
   backLabel: string;
+  /** For a change that takes nothing away for good, so the button is not a warning. */
+  gentle?: boolean;
   /** When set, the person must type this to confirm. */
   typeToConfirm?: string;
   version?: string;
@@ -310,7 +312,7 @@ ${csrfField(frame.session)}
 ${c.version && html`<input type="hidden" name="version" value="${c.version}">`}
 <p>${prose(c.message)}</p>
 ${c.typeToConfirm !== undefined && field({ name: "confirm", label: html`Type <code class="exact">${token(c.typeToConfirm, { hyphens: false })}</code> to confirm`, error: c.error, autocomplete: "off", required: true })}
-<div class="actions"><button class="button danger confirm">${c.button}</button><a class="button quiet" href="${c.backHref}">Keep</a></div>
+<div class="actions"><button class="button ${c.gentle ? "primary" : "danger confirm"}">${c.button}</button><a class="button quiet" href="${c.backHref}">Cancel</a></div>
 </form>`,
   );
 }

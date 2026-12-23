@@ -332,7 +332,8 @@ test("a temporary password is made only from its confirm page", async () => {
   const before = readFileSync(app.fixture.usersFile, "utf8");
   const confirm = await request(app.port, { path: "/people/robin/temporary-password", headers: cookieFor(session) });
   assert.equal(confirm.status, 200);
-  assert.match(confirm.body, /Their current password stops working\./);
+  assert.match(confirm.body, /This replaces their current password\./);
+  assert.match(confirm.body, /<button class="button primary">Make temporary password</, "it takes nothing away for good, so it is not red");
   assert.equal(readFileSync(app.fixture.usersFile, "utf8"), before, "the confirm page changes nothing");
   const made = await postForm(app.port, "/people/robin/temporary-password", session, { version: await versionOf() });
   assert.equal(made.status, 200);
@@ -504,8 +505,8 @@ test("deleting a person takes everything Authelia keeps about them, so the usern
     const identifier = "33333333-3333-4333-8333-333333333333";
     addPersonRecords(own.fixture.dbFile, "robin", identifier);
     const confirm = await request(own.port, { path: "/people/robin/delete", headers: cookieFor(session) });
-    assert.match(confirm.body, /will treat anyone added later with this username as someone new\./);
-    assert.match(confirm.body, /To keep their app accounts, disable this person instead\./);
+    assert.match(confirm.body, /If you add this username again later, apps that go by Authelia’s ID will treat them as a new person\./);
+    assert.match(confirm.body, /To keep their app accounts, disable this person\sinstead\./);
 
     const deleted = await postForm(own.port, "/people/robin/delete", session, { version: await version(), confirm: "robin" });
     assert.equal(deleted.status, 303);
@@ -691,7 +692,7 @@ test("the log page lists the latest 20 changes and says when there are older one
   for (let i = 0; i < 25; i++) await app.audit.record({ actor: "alex", action: "edit", target: "robin" });
   const page = await request(app.port, { path: "/log", headers: cookieFor(session) });
   assert.equal(page.body.match(/<li class="item">/g)?.length, 20);
-  assert.match(page.body, /Only the latest 20 are\sshown\./);
+  assert.match(page.body, /These are the latest\s20\./);
 });
 
 test("a username this app would not create, written in by hand, still opens", async () => {

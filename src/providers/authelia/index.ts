@@ -33,11 +33,11 @@ export class Authelia implements Provider {
     credential: "password",
     temporaryExpires: false,
     asksForFactor: true,
-    deleteWarning: "Apps that know people by their Authelia ID will treat anyone added later with this username as someone new. To keep their app accounts, disable this person instead.",
+    deleteWarning: "If you add this username again later, apps that go by Authelia’s ID will treat them as a new person. To keep their app accounts, disable this person instead.",
   };
   readonly backups: Backups = {
     leaves: "Passkeys, authenticator apps and bans stay as they are.",
-    missing: "Whoever comes back has no second factor any more, and apps that know people by their Authelia ID will treat them as someone new.",
+    missing: "Anyone who comes back has no second factor, and apps that go by Authelia’s ID will treat them as a new person.",
     list: () => this.#users.backups(),
     read: async (id) => {
       const contents = await inWords(() => this.#users.compare(id), (error) => `That backup can’t be used: ${error.message}.`);

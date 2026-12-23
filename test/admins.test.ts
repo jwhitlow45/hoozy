@@ -73,7 +73,7 @@ test("someone in the group signs in, and someone who isn't in it gets no session
     await provider.update(robin, { ...robin, groups: ["household"] }, robin.version);
     const refused = await signIn(app);
     assert.equal(refused.status, 403);
-    assert.match(refused.body, /Only an admin can use this\spage/);
+    assert.match(refused.body, /Only an admin can use\sHoozy/);
     assert.equal(refused.cookie, undefined);
     const [last] = await app.audit.recent(1);
     assert.deepEqual([last?.action, last?.actor], ["sign-in-refused", "robin"]);
@@ -244,7 +244,7 @@ test("other admins are marked, and forms say what the group means", async () => 
     assert.equal(home.body.match(/<span class="badge">Admin<\/span>/g)?.length, 2);
     assert.equal(home.body.match(/<span class="badge">You<\/span>/g)?.length, 1);
     const form = await request(app.port, { path: "/add", headers: cookieFor(session) });
-    assert.match(form.body, /Anyone in admins can use this\spage/);
+    assert.match(form.body, /Anyone in admins can use\sHoozy/);
   } finally {
     await app.close();
   }
@@ -273,7 +273,7 @@ test("becoming an admin and stopping to be one are logged in words of their own"
     const [newest] = (await request(app.port, { path: "/backups", headers: cookieFor(session) })).body.match(/\/backups\/users-[^"]+/g)!.slice(1);
     await postForm(app.port, newest!, session, { version: await version() });
     const logged = (await app.audit.recent(20)).reverse().map((entry) => describe(entry, entry.name ?? entry.target).join(""));
-    assert.deepEqual(logged.filter((line) => /admin|Restored/.test(line)).map((line) => line.replace(/ from .*/, "")), ["Made Robin an admin", "Took Robin out of the admins", "Made Kim an admin", "Restored the accounts", "Made Robin an admin"]);
+    assert.deepEqual(logged.filter((line) => /admin|Restored/.test(line)).map((line) => line.replace(/ from .*/, "")), ["Made Robin an admin", "Removed Robin as an admin", "Made Kim an admin", "Restored the accounts", "Made Robin an admin"]);
   } finally {
     await app.close();
   }

@@ -3,6 +3,7 @@ import type { AppList } from "../apps.ts";
 import type { AuditEntry } from "../audit.ts";
 import { type Html, html, type Part } from "../html.ts";
 import type { EndDates } from "../end-dates.ts";
+import { APP_NAME } from "../logo.ts";
 import type { Backup, BackupContents, Backups, Person } from "../provider.ts";
 import type { Session } from "../session.ts";
 import { back, csrfField, dots, type Frame, layout, listed, prose, time } from "./page.ts";
@@ -34,7 +35,7 @@ export function differences(now: Person[], then: BackupContents, apps: AppList, 
     }
     const facts: string[] = [];
     if (old.disabled !== person.disabled) facts.push(old.disabled ? "Disabled" : "Enabled");
-    if (then.passwords.includes(old.username)) facts.push("Gets an earlier password back");
+    if (then.passwords.includes(old.username)) facts.push("Goes back to an earlier password");
     if (old.displayname !== person.displayname) facts.push(`Name goes back to ${old.displayname}`);
     if (old.email !== person.email) facts.push(old.email ? `Email goes back to ${old.email}` : "Email is removed");
     for (const [what, before, after] of [
@@ -62,7 +63,7 @@ export function backupsPage(frame: Frame, backups: Backup[], before: ReadonlyMap
     head: html`${back("/log", "Changes")}
 <h1>Backups</h1>`,
     body: html`<section class="card">
-<p class="meta">${prose("A copy of all accounts is kept from before each change, the latest 20 in all.")}</p>
+<p class="meta">${prose(`${APP_NAME} saves a copy of all accounts before each change, and keeps the latest 20.`)}</p>
 ${backups.length > 0 && html`<ul class="list">
 ${backups.map(
   (backup) => html`<li class="item">
@@ -85,16 +86,16 @@ export function restorePage(frame: Frame & { session: Session }, backup: Backup,
     body: html`<form class="card stack" method="post" action="${backupPath(backup.id)}">
 ${csrfField(frame.session)}
 <input type="hidden" name="version" value="${version}">
-<p>${changes.length === 0 ? prose("Nobody would change. The accounts are the same as in this backup.") : html`The accounts go back to how they were ${time(backup.time, now, { style: "at" })}:`}</p>
+<p>${changes.length === 0 ? prose("Nothing would change. The accounts already match this backup.") : html`This puts the accounts back to how they were ${time(backup.time, now, { style: "at" })}:`}</p>
 ${changes.length > 0 && html`<ul class="list">
 ${changes.map((change) => html`<li class="item"><span class="item-text">
 <span class="item-title">${change.name}</span>
 ${dots(change.facts)}
 </span></li>`)}
 </ul>
-${ownPassword && html`<p>${prose("You get an earlier password back yourself. Be sure you still know it.")}</p>`}
-${changes.some((change) => change.opens) && html`<p>${prose("Backups don’t hold last days, so whoever comes back or is enabled again has none.")}</p>`}
-<p class="meta">${prose(`${leaves} ${changes.some((change) => change.returns) ? `${missing} ` : ""}A backup of the accounts as they are now is made first.`)}</p>`}
+${ownPassword && html`<p>${prose("Your own password goes back to an earlier one. Make sure you still know it.")}</p>`}
+${changes.some((change) => change.opens) && html`<p>${prose("Backups don’t include last days, so anyone who comes back or is enabled again won’t have one.")}</p>`}
+<p class="meta">${prose(`${leaves} ${changes.some((change) => change.returns) ? `${missing} ` : ""}The accounts as they are now are backed up first.`)}</p>`}
 <div class="actions">${changes.length > 0 && html`<button class="button danger confirm">Restore</button>`}<a class="button quiet" href="/backups">${changes.length > 0 ? "Cancel" : "Back"}</a></div>
 </form>`,
   });

@@ -3,6 +3,7 @@ import { lasts } from "../guard.ts";
 import { type Ctx, type Kit, type Route, router } from "../kit.ts";
 import { type Check, ProviderError } from "../provider.ts";
 import { plural } from "../format.ts";
+import { APP_NAME } from "../logo.ts";
 import { listed } from "../views/page.ts";
 import { setupPage } from "../views/setup.ts";
 
@@ -45,7 +46,7 @@ export function setupRoutes(kit: Kit): Route[] {
     const checks: Check[] = [
       checksSecondFactor
         ? { state: "good", title: "Signing in here needs a second factor" }
-        : { state: "note", title: "This app doesn’t check for a second factor", help: `SECOND_FACTOR_AMR is unchecked, so make sure ${provider.name} asks for one.` },
+        : { state: "note", title: `${APP_NAME} doesn’t check for a second factor`, help: `SECOND_FACTOR_AMR is unchecked, so make sure ${provider.name} asks for one.` },
       main !== undefined && (!mainPerson || mainPerson.disabled)
         ? { state: "fix", title: `The main admin, ${main}, can’t sign in`, help: mainPerson ? "Their account is disabled. Enable it, or change ADMIN_USER." : "There is no such account. Check the spelling of ADMIN_USER." }
         : { state: "good", title: `${all.length === 1 ? "The admin is" : "The admins are"} ${named(all.map((person) => person.displayname), "people")}` },
@@ -84,14 +85,14 @@ export function setupRoutes(kit: Kit): Route[] {
   }
 
   function appChecks(ctx: Ctx): Check[] {
-    if (apps.all.length === 0) return [{ state: "note", title: "No apps are listed", help: "List them in the apps file to choose who can open each one." }];
+    if (apps.all.length === 0) return [{ state: "note", title: "No apps are listed", help: "List them in the apps file to choose who can log in to each one." }];
     const { people, groups } = ctx.directory;
     const unused = apps.all.filter((app) => !people.some((person) => !person.disabled && person.groups.includes(app.group)));
     const left = apps.others(groups).filter((group) => group.startsWith("app-"));
     return [
       { state: "good", title: `${plural(apps.all.length, "app")} listed` },
-      ...(unused.length > 0 ? [{ state: "note", title: `Nobody can open ${named(unused.map((app) => app.name), "apps")}`, help: "Choose who can on the Apps page." } as const] : []),
-      ...(left.length > 0 ? [{ state: "note", title: `${named(left, "groups")} ${left.length === 1 ? "belongs" : "belong"} to no listed app`, help: "Add the app to the apps file, or take people out of the group." } as const] : []),
+      ...(unused.length > 0 ? [{ state: "note", title: `Nobody can log in to ${named(unused.map((app) => app.name), "apps")}`, help: "Choose who can on the Apps page." } as const] : []),
+      ...(left.length > 0 ? [{ state: "note", title: `${named(left, "groups")} ${left.length === 1 ? "doesn’t" : "don’t"} match any listed app`, help: "Add the app to the apps file, or take people out of the group." } as const] : []),
     ];
   }
 

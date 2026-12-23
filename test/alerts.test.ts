@@ -112,7 +112,7 @@ test("it speaks real HTTP and follows no redirect", async () => {
 test("each change becomes one line, and signing out is not news", () => {
   const entry = { time: "", actor: "alex", target: "robin", name: "Robin Reyes", ip: "203.0.113.7" };
   assert.equal(alertFor({ ...entry, action: "apps", detail: "added Sonarr" }), "alex: Changed apps for Robin Reyes: added Sonarr (from 203.0.113.7)");
-  assert.equal(alertFor({ time: "", actor: "", target: "robin", action: "ended" }), "Automatic: Disabled robin, whose last day is over");
+  assert.equal(alertFor({ time: "", actor: "", target: "robin", action: "ended" }), "Automatic: Disabled robin after their last day");
   assert.equal(alertFor({ ...entry, action: "sign-in" }), "alex: Signed in (from 203.0.113.7)");
   assert.equal(alertFor({ ...entry, action: "sign-out" }), undefined);
 });

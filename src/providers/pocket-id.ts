@@ -75,7 +75,7 @@ export class PocketId implements Provider {
     credential: "link",
     temporaryExpires: false,
     asksForFactor: false,
-    deleteWarning: "Apps will treat anyone added later with this username as someone new. To keep their app accounts, disable this person instead.",
+    deleteWarning: "If you add this username again later, apps will treat them as a new person. To keep their app accounts, disable this person instead.",
   };
   readonly #api: Api;
   readonly #log: (message: string) => void;

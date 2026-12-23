@@ -7,11 +7,11 @@ import { AppList } from "../src/apps.ts";
 import { ProviderError } from "../src/provider.ts";
 import { cookieFor, postForm, request, startApp } from "./helpers.ts";
 
-/** Who can open an app, seen and changed from the app's own page. */
+/** Who can log in to an app, seen and changed from the app's own page. */
 
 const LONG = "maximilian.alexander-longname_x";
 
-test("the apps are listed with how many people can open each, and each page has who", async () => {
+test("the apps are listed with how many people can log in to each, and each page has who", async () => {
   const own = await startApp();
   try {
     const session = own.signIn();

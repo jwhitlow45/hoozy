@@ -192,7 +192,7 @@ export function createApp(deps: AppDeps): App {
     const person = adminIn(await provider.directory(), username);
     if (!person || !admins.matches(username, sub)) {
       await audit.record({ actor: username, action: "sign-in-refused", target: username, ip });
-      sendHtml(res, 403, messagePage("Can’t sign in", "Only an admin can use this page."));
+      sendHtml(res, 403, messagePage("Can’t sign in", `Only an admin can use ${APP_NAME}.`));
       return;
     }
     // A new ID at every sign-in, so no ID seen before it is ever trusted after.
@@ -254,7 +254,7 @@ export function createApp(deps: AppDeps): App {
 
     if (method === "GET" && path === "/auth/callback") return finishLogin(url, res, cookies, ip);
     if (method === "GET" && path === "/signed-out") {
-      return sendHtml(res, 200, messagePage("Signed out", `You’re signed out of ${APP_NAME}. ${provider.name} still has you signed in for your other apps.`, { href: "/auth/login", label: "Sign in" }));
+      return sendHtml(res, 200, messagePage("Signed out", `You’re signed out of ${APP_NAME}, but still signed in to ${provider.name} for your other apps.`, { href: "/auth/login", label: "Sign in" }));
     }
 
     const session = sessions.get(cookies.get(SESSION_COOKIE));

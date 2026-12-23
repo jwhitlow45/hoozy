@@ -5,7 +5,7 @@ import type { Person } from "../provider.ts";
 import type { Session } from "../session.ts";
 import { back, badges, csrfField, dots, type Frame, layout, prose, type Site, token } from "./page.ts";
 
-/** The apps, and who can open each. */
+/** The apps, and who can log in to each. */
 
 export function appPath(app: App): string {
   return `/apps/${encodeURIComponent(app.id)}`;
@@ -50,14 +50,14 @@ ${dots([html`Group&nbsp;${token(app.group)}`, reach(app, people)])}
 ${csrfField(frame.session)}
 ${has.map((person) => html`<input type="hidden" name="had" value="${person.username}">`)}
 <fieldset class="choices">
-<legend><h2>Who can open it</h2></legend>
+<legend><h2>Who can log in</h2></legend>
 ${people.map(
   (person) => html`<label class="choice"><input type="checkbox" name="person" value="${person.username}"${has.includes(person) && html` checked`}><span class="choice-text">
 <span class="name">${person.displayname}</span> <span class="meta">(${token(person.username)})</span>${badges(site, person, me)}
 </span></label>`,
 )}
 </fieldset>
-<p class="help">${prose(app.everyRequest ? "Removing someone works at once." : "After you remove someone, end their session in the app too.")}</p>
+<p class="help">${prose(app.everyRequest ? "Removing someone takes effect immediately." : "Removing someone stops new logins. If they’re already logged in, end their session in the app too.")}</p>
 <div class="actions"><button class="button primary">Save</button><a class="button quiet" href="/apps">Cancel</a></div>
 </form>`,
   });
