@@ -363,6 +363,20 @@ test("nor by a password or a restore, with Authelia", async () => {
   }
 });
 
+test("nor another admin's, while the main admin is not there to sign in", async () => {
+  const app = await startApp({ admins: new Admins({ user: "gone", group: "household" }) });
+  try {
+    const robin = app.signIn("robin");
+    const password = "correct horse battery";
+    const before = readFileSync(app.fixture.usersFile, "utf8");
+    await postForm(app.port, "/people/alex/password", robin, { version: (await app.users.read()).version, password, password2: password });
+    assert.match((await request(app.port, { path: "/people/alex", headers: cookieFor(robin) })).body.replaceAll("\u00a0", " "), /Add a second factor of your own in Authelia first\./);
+    assert.equal(readFileSync(app.fixture.usersFile, "utf8"), before);
+  } finally {
+    await app.close();
+  }
+});
+
 test("nor can one set the main admin's password, though anyone else's they can", async () => {
   const app = await startApp({ admins: new Admins({ user: "alex", group: "household" }) });
   try {
