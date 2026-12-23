@@ -158,13 +158,15 @@ export function createKit(deps: AppDeps) {
   }
 
   /**
-   * With no main admin to fall back on, whoever takes away another admin's
-   * way in must have one of their own that lasts, or nobody may be left with
-   * any. A session here doesn't prove it: the provider can still have them
-   * signed in from before their last second factor was removed.
+   * Whoever takes away the way in that others fall back on must have one of
+   * their own that lasts, or nobody may be left with any. That way in is the
+   * main admin's, or with no main admin any other admin's. A session here
+   * doesn't prove it: the provider can still have them signed in from before
+   * their last second factor was removed.
    */
   async function needsOwnFactor(ctx: Ctx, others: Pick<Person, "username" | "groups">[]): Promise<void> {
-    if (admins.main !== undefined || !others.some((person) => person.username !== ctx.me.username && admins.includes(person))) return;
+    const fallsBackOn = (person: Pick<Person, "username" | "groups">) => (admins.main === undefined ? admins.includes(person) : person.username === admins.main);
+    if (!others.some((person) => person.username !== ctx.me.username && fallsBackOn(person))) return;
     if (!(await provider.details(ctx.me)).factors?.some(lasts)) throw new LockoutError(`Add a second factor of your own in ${provider.name} first. Without one, there might be no admin left who can sign in.`);
   }
 
