@@ -77,7 +77,7 @@ export class Authelia implements Provider {
     for (const { username } of directory.people) {
       const factor = factors.get(username);
       const seen = activity?.get(username);
-      summaries.set(username, { passkeys: factor?.passkeys ?? 0, totp: factor?.totp ?? false, others: false, lastSignIn: seen?.lastSignIn, failuresToday: seen?.failuresToday ?? 0 });
+      summaries.set(username, { passkeys: factor?.passkeys ?? 0, totp: factor?.totp ? 1 : 0, others: false, lastSignIn: seen?.lastSignIn, failuresToday: seen?.failuresToday ?? 0 });
     }
     return {
       problem,

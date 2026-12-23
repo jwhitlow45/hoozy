@@ -228,7 +228,7 @@ try {
   const summary = async (username: string) => (await provider.overview(await provider.directory())).summaries.get(username);
 
   let sam = await add("sam");
-  assert.deepEqual(await summary("sam"), { passkeys: 0, totp: false, others: false, lastSignIn: undefined, failuresToday: 0 });
+  assert.deepEqual(await summary("sam"), { passkeys: 0, totp: 0, others: false, lastSignIn: undefined, failuresToday: 0 });
   const phone = await newDevice();
   await phone.page.goto(`${AUTHENTIK}/if/flow/default-authentication-flow/`);
   await assert.rejects(answerSignIn(phone, "sam", "not the password"), /Invalid password/);

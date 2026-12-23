@@ -108,7 +108,7 @@ export class Keycloak implements Provider {
       const last = theirs.find(succeeded);
       summaries.set(person.username, {
         passkeys: factors.filter((factor) => factor.kind === "passkey").length,
-        totp: factors.some((factor) => factor.kind === "totp"),
+        totp: factors.filter((factor) => factor.kind === "totp").length,
         others: factors.some((factor) => factor.kind === "other"),
         lastSignIn: last && new Date(last.time),
         failuresToday: theirs.filter((event) => !succeeded(event) && event.time >= since).length,

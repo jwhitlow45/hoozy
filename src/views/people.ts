@@ -74,18 +74,21 @@ ${query !== "" && html`<a class="button quiet" href="/">Clear</a>`}
 </form>`;
 }
 
+/** Whether it is certain that someone who can sign in has no second factor. */
+function unprotected(person: Person, summary: Summary | undefined): boolean {
+  return !person.disabled && summary?.passkeys === 0 && summary.totp === 0 && summary.others === false;
+}
+
 /**
  * How many passkeys, authenticator apps and apps someone has, each in the
  * same place for everyone in the list. What the provider doesn't say is left
- * out rather than guessed at. The zeros stand out where it is certain that
- * someone has no second factor.
+ * out rather than guessed at.
  */
 function counts(site: Site, person: Person, summary: Summary | undefined): Html {
-  const { passkeys, totp, others }: Partial<Summary> = summary ?? {};
-  const unprotected = !person.disabled && passkeys === 0 && totp === false && others === false;
+  const { passkeys, totp }: Partial<Summary> = summary ?? {};
   const apps = site.apps.of(person.groups).length;
-  const factor = unprotected ? "warn" : "";
-  return html`<span class="meta counts">${passkeys !== undefined && count(ICONS.key, passkeys, plural(passkeys, "passkey"), factor)}${totp !== undefined && count(MARKS.phone, totp ? 1 : 0, totp ? "Authenticator app" : "No authenticator app", factor)}${site.apps.all.length > 0 && count(ICONS.app, apps, plural(apps, "app"))}</span>`;
+  const factor = unprotected(person, summary) ? "warn" : "";
+  return html`<span class="meta counts">${passkeys !== undefined && count(ICONS.key, passkeys, plural(passkeys, "passkey"), factor)}${totp !== undefined && count(MARKS.phone, totp, plural(totp, "authenticator app"), factor)}${site.apps.all.length > 0 && count(ICONS.app, apps, plural(apps, "app"))}</span>`;
 }
 
 function count(icon: Html, number: number, words: string, className = ""): Html {
@@ -101,9 +104,10 @@ function personRow(site: Site, person: Person, overview: Overview, until: string
 <span class="row-text">
 ${dots([token(person.username), person.email && token(person.email)])}
 ${counts(site, person, summary)}
-${!summary?.passkeys && !summary?.totp && summary?.others && fact(ICONS.shield, "Other second factor")}
 ${summary?.lastSignIn ? fact(MARKS.clock, html`Signed in ${time(summary.lastSignIn, now)}`) : overview.knowsSignIns && fact(MARKS.clock, "Never signed in")}
 ${until !== undefined && !person.disabled && fact(MARKS.calendar, `Last day ${day(until, now)}`)}
+${!summary?.passkeys && !summary?.totp && summary?.others && fact(ICONS.shield, "Other second factor")}
+${unprotected(person, summary) && fact(MARKS.unlocked, "No second factor", "warn")}
 ${failures > 0 && fact(MARKS.alert, `${plural(failures, "failed sign\u2011in")} today`, "bad")}
 ${chips("Groups", groupChips(site, person.groups))}
 </span>

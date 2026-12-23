@@ -69,7 +69,7 @@ export function setupRoutes(kit: Kit): Route[] {
       const { summaries, problem } = await provider.overview(ctx.directory);
       if (problem) return [];
       const people = ctx.directory.people.filter((person) => !person.disabled && person.username !== ctx.me.username).map((person) => ({ name: person.displayname, summary: summaries.get(person.username) }));
-      const without = people.filter(({ summary }) => summary?.passkeys === 0 && summary.totp === false && summary.others === false);
+      const without = people.filter(({ summary }) => summary?.passkeys === 0 && summary.totp === 0 && summary.others === false);
       if (without.length > 0) {
         return [
           {

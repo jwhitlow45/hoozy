@@ -69,7 +69,8 @@ export interface Code {
 export interface Summary {
   /** Undefined where the provider doesn't say. */
   passkeys: number | undefined;
-  totp: boolean | undefined;
+  /** How many authenticator apps. */
+  totp: number | undefined;
   /** Whether they have a second factor of any other kind. */
   others: boolean | undefined;
   lastSignIn: Date | undefined;

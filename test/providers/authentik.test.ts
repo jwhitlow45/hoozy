@@ -316,7 +316,7 @@ withAuthentik("someone with only a text message code has a second factor", async
   const { pk } = authentik.addUser("guest");
   authentik.enroll(pk, "sms");
   const read = async () => (await provider.overview(await provider.directory())).summaries.get("guest");
-  assert.deepEqual([(await read())?.passkeys, (await read())?.totp, (await read())?.others], [0, false, true]);
+  assert.deepEqual([(await read())?.passkeys, (await read())?.totp, (await read())?.others], [0, 0, true]);
   authentik.refuse = /admin\/duo/;
   assert.equal((await read())?.others, undefined, "unknown when one kind can't be read");
 });
@@ -351,7 +351,7 @@ withAuthentik("sign-ins are described, and are theirs alone", async ({ authentik
   assert.deepEqual((await provider.details(guest)).signIns, { signIns: signIns.slice(0, 5), more: true });
   const { summaries, knowsSignIns } = await provider.overview(await provider.directory());
   assert.equal(knowsSignIns, true);
-  assert.deepEqual(summaries.get("guest"), { passkeys: 0, totp: false, others: false, lastSignIn: new Date("2026-12-23T02:46:50.398Z"), failuresToday: 2 });
+  assert.deepEqual(summaries.get("guest"), { passkeys: 0, totp: 0, others: false, lastSignIn: new Date("2026-12-23T02:46:50.398Z"), failuresToday: 2 });
 });
 
 withAuthentik("a long history comes a page at a time", async ({ authentik, provider, find }) => {

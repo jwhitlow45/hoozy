@@ -109,7 +109,7 @@ export async function checkProvider(provider: Provider, options: ContractOptions
     assert.ok(factors.every((factor) => factor.name));
     const summary = (await provider.overview(await provider.directory())).summaries.get("contract-one");
     if (summary?.passkeys !== undefined) assert.equal(summary.passkeys, 2);
-    if (summary?.totp !== undefined) assert.equal(summary.totp, true);
+    if (summary?.totp !== undefined) assert.equal(summary.totp, 1);
     const totp = factors.find((factor) => factor.kind === "totp")!;
     assert.equal((await provider.removeFactor(person, totp.id, false)).id, totp.id);
     await assert.rejects(provider.removeFactor(person, totp.id, false), NotFoundError);

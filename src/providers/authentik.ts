@@ -116,7 +116,7 @@ export class Authentik implements Provider {
       const theirs = (owners: string[]) => owners.filter((owner) => owner === id).length;
       summaries.set(username, {
         passkeys: passkeys && theirs(passkeys),
-        totp: totp && theirs(totp) > 0,
+        totp: totp && theirs(totp),
         others: others && theirs(others.flat()) > 0,
         lastSignIn: date(lastLogins.get(id)),
         failuresToday: failures && theirs(failures.map((event) => String(event.user.pk))),

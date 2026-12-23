@@ -838,13 +838,16 @@ test("the list gives each person’s passkeys, authenticator app and apps as num
     const row = page.slice(page.indexOf('href="/people/maximilian')).split("</a>")[0]!;
     assert.deepEqual([...row.matchAll(/class="count[^"]*" role="img" aria-label="([^"]+)"[^]*?<\/svg>(\d+)</g)].map(([, words, number]) => [words, number]), [
       ["2 passkeys", "2"],
-      ["Authenticator app", "1"],
+      ["1 authenticator app", "1"],
       ["1 app", "1"],
     ]);
     const facts = row.split('<span class="meta fact').slice(1).map((fact) => fact.replaceAll(/<[^>]+>|\s+/g, " "));
     assert.match(facts[0]!, /Signed in /);
     assert.match(facts[1]!, /3 failed sign/);
     assert.equal(facts.length, 2);
+    const guest = page.slice(page.indexOf('href="/people/guest"')).split("</a>")[0]!;
+    assert.match(guest, /aria-label="0 passkeys"/);
+    assert.doesNotMatch(guest, /warn">(?!Disabled)|No second factor/, "a disabled account can't sign in, so it needs no warning");
   } finally {
     await own.close();
   }

@@ -70,13 +70,13 @@ test("the list warns of no second factor only when that is certain, and leaves o
   try {
     const session = own.signIn();
     for (const [passkeys, totp, others, factors, warns, other] of [
-      [0, false, false, ["0 passkeys", "No authenticator app"], true, false],
-      [0, false, undefined, ["0 passkeys", "No authenticator app"], false, false],
+      [0, 0, false, ["0 passkeys", "0 authenticator apps"], true, false],
+      [0, 0, undefined, ["0 passkeys", "0 authenticator apps"], false, false],
       [0, undefined, undefined, ["0 passkeys"], false, false],
       [undefined, undefined, undefined, [], false, false],
-      [0, false, true, ["0 passkeys", "No authenticator app"], false, true],
-      [0, true, true, ["0 passkeys", "Authenticator app"], false, false],
-      [1, false, false, ["1 passkey", "No authenticator app"], false, false],
+      [0, 0, true, ["0 passkeys", "0 authenticator apps"], false, true],
+      [0, 2, true, ["0 passkeys", "2 authenticator apps"], false, false],
+      [1, 0, false, ["1 passkey", "0 authenticator apps"], false, false],
     ] as const) {
       provider.overview = async () => {
         const result = await overview();
@@ -88,6 +88,7 @@ test("the list warns of no second factor only when that is certain, and leaves o
       const said = [...counts.matchAll(/aria-label="([^"]+)"/g)].map(([, words]) => words).filter((words) => !/^\d+ apps?$/.test(words!));
       assert.deepEqual(said, factors);
       assert.equal(counts.includes("count warn"), warns, factors.join());
+      assert.equal(page.includes("No second factor"), warns, factors.join());
       assert.equal(page.includes("Other second factor"), other);
     }
   } finally {

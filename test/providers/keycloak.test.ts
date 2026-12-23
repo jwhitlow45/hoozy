@@ -350,7 +350,7 @@ withKeycloak("sign-ins come from the events Keycloak saves", async ({ keycloak, 
     { time: new Date(now - 90_000_000), successful: false, banned: false, method: "Sign\u2011in", ip: "203.0.113.7" },
   ]);
   const overview = await provider.overview(await provider.directory());
-  assert.deepEqual(overview.summaries.get("robin"), { passkeys: 0, totp: false, others: false, lastSignIn: new Date(now - 2000), failuresToday: 1 });
+  assert.deepEqual(overview.summaries.get("robin"), { passkeys: 0, totp: 0, others: false, lastSignIn: new Date(now - 2000), failuresToday: 1 });
   assert.equal(overview.knowsSignIns, false, "older ones may be gone");
 
   assert.equal((await provider.details(await find("alex"))).signIns, undefined, "none saved is not none made");

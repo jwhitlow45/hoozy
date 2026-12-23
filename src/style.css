@@ -653,7 +653,8 @@ summary {
   color: var(--text);
 }
 
-.count.warn {
+.count.warn,
+.fact.warn {
   color: var(--warn);
 }
 
@@ -745,6 +746,7 @@ summary {
 
 /* Where an icon says something the words beside it say too, it shares their color. */
 .fact.bad > .icon,
+.fact.warn > .icon,
 .notice > .icon,
 .nav .icon,
 .button .icon {
